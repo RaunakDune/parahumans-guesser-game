@@ -127,7 +127,22 @@ cite { font-style: italic; }
   text-shadow: 0 2px 0 rgba(0, 0, 0, .45), 0 0 34px rgba(240, 164, 58, .28);
 }
 /* Small red "beta" tag pinned at an angle to the bottom-right of the wordmark. */
-.wordmark-text { position: relative; display: inline-block; }
+.wordmark-text { position: relative; display: inline-block; isolation: isolate; }
+/* Faint emblems around the logo: a spiderweb and a hanging spider (Worm's protagonist) and a
+   broken crown (Ward's). Decorative only, behind the letters, hidden from screen readers. */
+.deco { position: absolute; z-index: -1; pointer-events: none; overflow: visible; }
+.deco-web { left: -.42em; top: -.36em; width: 1.25em; height: 1.25em; fill: none; stroke: var(--manila); stroke-width: 1.1; opacity: .28; }
+.deco-spider { left: -.3em; top: -.08em; width: .22em; height: .66em; opacity: .75; }
+.deco-spider .thread { stroke: var(--manila); stroke-width: 1; opacity: .7; }
+.deco-spider ellipse, .deco-spider circle { fill: #0b151d; stroke: var(--manila); stroke-width: 1.2; }
+.deco-spider .legs { fill: none; stroke: var(--manila); stroke-width: 1.4; stroke-linecap: round; }
+.spider-sway { transform-origin: 20px 0; animation: sway 6s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.deco-crown { right: .45em; top: -.5em; width: .8em; height: .54em; transform: rotate(9deg); opacity: .45; }
+.deco-crown .crown path, .deco-crown .shard { fill: none; stroke: var(--manila); stroke-width: 3; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .spider-sway { animation: none; } }
+@media (forced-colors: active) { .deco { display: none; } }
+@media (max-width: 560px) { .deco-web { left: -.2em; } .deco-spider { left: -.27em; } }
 .beta {
   position: absolute;
   right: -.12em;
