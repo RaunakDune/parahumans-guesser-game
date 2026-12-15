@@ -163,11 +163,18 @@ function currentPuzzle() {
 
 // Practice "From" filter: the story the cape first appears in, as in the "Introduced in" note.
 const PRACTICE_STORIES = ["Worm", "PRT Quest", "Glow-worm", "Ward", "PHO Sunday"];
+// Combined options: most of Ward's major characters are introduced in Glow-worm.
+const PRACTICE_GROUPS = { "Glow-worm+Ward": { label: "Glow-worm and Ward", stories: ["Glow-worm", "Ward"] } };
+
+function practiceStories(series) {
+  return PRACTICE_GROUPS[series]?.stories || (PRACTICE_STORIES.includes(series) ? [series] : null);
+}
 
 function randomAnswer(mode, series) {
   let pool = poolFor(mode);
-  if (PRACTICE_STORIES.includes(series)) {
-    const narrowed = pool.filter((c) => c.introduced === series);
+  const stories = practiceStories(series);
+  if (stories) {
+    const narrowed = pool.filter((c) => stories.includes(c.introduced));
     if (narrowed.length) pool = narrowed;
   }
   return pool[Math.floor(Math.random() * pool.length)];
@@ -643,8 +650,15 @@ function renderHead(puzzle) {
       onchange: (e) => { p.series = e.target.value; newPractice(); },
       onkeydown: openMenuOnEnter,
     }, h("option", { value: "any" }, "Every story"),
-      PRACTICE_STORIES.filter((s) => poolFor(puzzle.mode).some((c) => c.introduced === s))
-        .map((s) => h("option", { value: s }, `${s} only`)));
+      PRACTICE_STORIES.flatMap((s) => {
+        const pool = poolFor(puzzle.mode);
+        const opts = pool.some((c) => c.introduced === s) ? [h("option", { value: s }, `${s} only`)] : [];
+        // after "Ward only": the combined Glow-worm and Ward option
+        if (s === "Ward") for (const [value, g] of Object.entries(PRACTICE_GROUPS)) {
+          if (pool.some((c) => g.stories.includes(c.introduced))) opts.push(h("option", { value }, g.label));
+        }
+        return opts;
+      }));
     series.value = p.series;
     kids.push(h("div", { class: "file-pick" }, h("label", { for: "series-pick" }, "From"), series));
   }
