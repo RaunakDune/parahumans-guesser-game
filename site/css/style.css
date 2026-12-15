@@ -90,7 +90,7 @@ body {
   z-index: -1;
   background:
     linear-gradient(180deg, rgba(8, 19, 31, .78) 0%, rgba(8, 19, 31, .25) 38%, rgba(8, 19, 31, .1) 70%, rgba(3, 7, 11, .55) 100%),
-    url(../assets/riverfront.svg) center bottom / cover no-repeat,
+    url(../assets/riverfront.svg?v=2) center bottom / cover no-repeat,
     var(--night);
 }
 
