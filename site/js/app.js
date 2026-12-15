@@ -734,6 +734,12 @@ function renderPower(puzzle) {
   ];
 }
 
+// A cape's other cape names (Skitter: Weaver, Khepri), leaving out civilian names.
+function otherCapeNames(cape) {
+  const civilian = new Set((cape.civilian || "").split("/").map((n) => fold(n)).filter(Boolean));
+  return (cape.aliases || []).filter((n) => n && n !== cape.name && !civilian.has(fold(n)));
+}
+
 function renderLineup(puzzle) {
   const { progress, answer } = puzzle;
   const rows = [...progress.g].reverse().map((id) => {
@@ -741,6 +747,8 @@ function renderLineup(puzzle) {
     if (!guess) return null;
     return h("tr", {},
       h("td", { class: "who" }, guess.name,
+        guess.group !== answer.group && otherCapeNames(guess).length
+          ? h("span", { class: "who-aka" }, `aka ${otherCapeNames(guess).join(", ")}`) : "",
         isIncomplete(guess) ? h("span", { class: "who-note" }, "File incomplete") : ""),
       game.clues.map((clue) => {
         const result = compareField(clue.field, guess, answer);

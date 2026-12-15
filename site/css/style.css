@@ -453,6 +453,7 @@ button.day-started { border: 2px solid var(--near); }
 .detail-pop strong { font-family: var(--display); font-weight: 800; }
 .lineup td { padding: 3px; vertical-align: top; }
 .lineup td.who { font-family: var(--display); font-weight: 800; font-size: var(--s1); line-height: 1.05; padding-top: 8px; overflow-wrap: anywhere; }
+.who-aka { display: block; margin-top: 3px; font-family: var(--display); font-weight: 500; font-size: .62em; line-height: 1.15; color: var(--ink-soft); }
 .who-note { display: block; margin-top: 4px; font-family: var(--type); font-weight: 400; font-style: italic; font-size: .72rem; color: var(--stamp-red); }
 .tile {
   display: flex;
