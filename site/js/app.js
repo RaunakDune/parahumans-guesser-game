@@ -14,8 +14,8 @@ const MODES = {
 // Power file: notes that open after this many wrong guesses.
 const POWER_HINTS = [
   { after: 2, field: "power" },
-  { after: 4, field: "team" },
-  { after: 6, field: "disposition" },
+  { after: 4, field: "disposition" },
+  { after: 6, field: "team" },
 ];
 // Lineup: notes that open after this many wrong guesses (the Reveal answer button comes at 8).
 const LINEUP_HINTS = [

@@ -11,7 +11,7 @@ Two files a day, each with its own answer:
 | File | How it plays |
 |---|---|
 | **Lineup** | Guess any cape and see how they compare with the target on the same six details: match, close, or no match. Unlimited guesses. |
-| **Power file** | A description of the cape's power with their names blacked out. Wrong guesses open notes on power class, team and disposition. Seven guesses. |
+| **Power file** | A description of the cape's power with their names blacked out. Wrong guesses open notes on power class, disposition and team. Seven guesses. |
 
 Players can also replay past days from the archive, play random practice files (filtered to *Worm* or *Ward*),
 track streaks, and share a spoiler-free result grid. Progress is saved in the player's browser; there are no accounts.
