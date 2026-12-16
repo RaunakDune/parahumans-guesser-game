@@ -1,7 +1,7 @@
 // Anonymous, cookieless counts through GoatCounter (https://www.goatcounter.com).
 //
 // Page visits are counted by GoatCounter's own script in index.html. This module adds
-// game events for *daily* files only (not archive or practice), each sent once per
+// game events for daily and archive files (not practice), each sent once per
 // player per file:
 //
 //   lineup-12-finished          solved or revealed
@@ -63,7 +63,7 @@ function prefix(mode, number, edition) {
 /** Call when a daily file ends. Sends its events once; remembers that in progress.t. */
 export function trackFinish(puzzle, edition) {
   const { mode, number, progress, kind } = puzzle;
-  if (kind !== "today" || progress.t) return;
+  if (kind === "practice" || progress.t) return;   // daily and archive files, once per player per file
   progress.t = 1;
   const p = prefix(mode, number, edition);
   const n = progress.g.length;
@@ -86,7 +86,7 @@ export function trackFinish(puzzle, edition) {
 /** Call when the player presses Share on a daily file. Counted once per file. */
 export function trackShare(puzzle, edition) {
   const { mode, number, progress, kind } = puzzle;
-  if (kind !== "today" || progress.s) return;
+  if (kind === "practice" || progress.s) return;
   progress.s = 1;
   send(`${prefix(mode, number, edition)}-shared`);
 }

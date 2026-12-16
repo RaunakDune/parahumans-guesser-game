@@ -41,7 +41,8 @@ Anonymous, cookieless counts at https://ronindune.goatcounter.com. The script ta
 
 - **Visits:** pages, referrers (Discord, Reddit…), countries, browsers, systems and screen sizes.
   GoatCounter does not measure page speed.
-- **Game events:** daily files only (not archive or practice), each sent once per player per file.
+- **Game events:** daily and archive files (not practice), each sent once per player per file; the
+  "How other agents did" panel shows on both.
   For puzzle #12: `lineup-12-finished`, `-solved`, `-solved-in-N`, `-within-8`, `-revealed`,
   `-revealed-after-N`, `-shared`; `power-12-finished`, `-solved`, `-solved-in-N`, `-failed`, `-shared`.
   The `lineup-12-sum-1/2/4/…` events are the guess count split into powers of two, so the site can

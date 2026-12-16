@@ -933,7 +933,7 @@ function renderReport(puzzle) {
 const RECORD_MIN_PLAYERS = 5;
 
 function agentsRecord(puzzle) {
-  if (puzzle.mode !== "lineup" || puzzle.kind !== "today") return null;
+  if (puzzle.mode !== "lineup" || puzzle.kind === "practice") return null;
   const box = h("section", { class: "agents-record", hidden: true, "aria-labelledby": "agents-record-title" });
   lineupRecord(puzzle.number, game.config.edition || 1).then((r) => {
     if (!r || r.finished < RECORD_MIN_PLAYERS || !box.isConnected) return;
@@ -944,8 +944,7 @@ function agentsRecord(puzzle) {
       h("dl", { class: "record-stats" },
         h("div", {}, h("dt", {}, "Identified within 8 guesses"), h("dd", {}, `${pct}%`)),
         avg ? h("div", {}, h("dt", {}, "Average guesses to identify"), h("dd", {}, avg)) : null,
-        h("div", {}, h("dt", {}, "Agents who closed this file"), h("dd", {}, r.finished.toLocaleString()))),
-      h("p", { class: "record-note" }, "Anonymous counts, updated every few hours."));
+        h("div", {}, h("dt", {}, "Agents who closed this file"), h("dd", {}, r.finished.toLocaleString()))));
     box.hidden = false;
   });
   return box;
