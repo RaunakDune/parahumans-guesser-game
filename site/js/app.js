@@ -1169,7 +1169,7 @@ function maybeWelcome() {
 // How to play: every value each Lineup detail can take, read from the current data so the
 // list stays right as the spreadsheet changes. Unusual values get a short explanation.
 const VALUE_NOTES = {
-  status: { Unknown: "fate never confirmed by the end of Ward" },
+  status: { Unknown: "fate never confirmed by the end of Ward", Dead: "includes capes who became Titans; each Titan is a separate cape" },
   disposition: { Rogue: "neither hero nor villain", Unknown: "side never made clear", "Non-cape": "no powers; never an answer" },
   type: { "Case 53": "Cauldron-made capes with altered bodies and lost memories", "Other (Entity/AI)": "Entities, shards and AIs" },
   team: { "No team": "not on a team at the end" },

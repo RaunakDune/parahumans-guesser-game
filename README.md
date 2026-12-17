@@ -45,6 +45,8 @@ A cape can be a **daily answer** when it has Series, Disposition, Type, Gender, 
 isn't marked as a disputed rating, and has a single team (no `/`). For the Power file it also needs a power
 description that still makes sense with its names blacked out. "Unknown" counts as a filled-in value.
 
+A cape who became a **Titan** has Status **Dead**. The Titan gets its own row as a separate cape.
+
 People whose Disposition is **Non-cape** (Danny Hebert, Emily Piggot) can be guessed but are never daily answers, and
 they don't need a Power class. Any row that's missing details shows "File incomplete" in the guess list and the
 Lineup, and its blank details read "Not on file". Rows whose names differ only by accents or spacing
