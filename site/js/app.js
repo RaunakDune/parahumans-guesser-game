@@ -1131,7 +1131,7 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
 // Players who accepted spoilers before the beta notice existed see the beta part once on its own.
 // "What's new" pop-up: shown once to returning players for each NEWS_ID.
 // For the next round of changes, rewrite #dialog-news in index.html and bump NEWS_ID.
-const NEWS_ID = "2026-11-27";
+const NEWS_ID = "2026-12-18";
 
 function markNewsSeen() {
   if (store.data.newsSeen === NEWS_ID) return;
@@ -1169,9 +1169,9 @@ function maybeWelcome() {
 // How to play: every value each Lineup detail can take, read from the current data so the
 // list stays right as the spreadsheet changes. Unusual values get a short explanation.
 const VALUE_NOTES = {
-  status: { Unknown: "fate never confirmed by the end of Ward", Dead: "includes capes who became Titans; each Titan is a separate cape" },
+  status: { Unknown: "fate never confirmed by the end of Ward", Dead: "includes capes who became Titans" },
   disposition: { Rogue: "neither hero nor villain", Unknown: "side never made clear", "Non-cape": "no powers; never an answer" },
-  type: { "Case 53": "Cauldron-made capes with altered bodies and lost memories", "Other (Entity/AI)": "Entities, shards and AIs" },
+  type: { "Case 53": "Cauldron-made capes with altered bodies and lost memories", "Other (Entity/AI)": "Entities, shards and AIs", Shade: "ghosts of dead capes collected by Glaistig Uaine; they count as Alive", Titan: "a Titan, filed separately from the cape it used to be" },
   team: { "No team": "not on a team at the end" },
 };
 const DETAIL_INTROS = {
