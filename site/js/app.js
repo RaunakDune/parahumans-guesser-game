@@ -76,6 +76,7 @@ async function load() {
   }
   today = puzzleNumberFor(game.config.launch, game.config.resetOffsetMinutes);
   const refiled = checkEdition();
+  const corrected = applyCorrections();
 
   const fromHash = location.hash.replace("#", "");
   if (MODES[fromHash]) state.mode = fromHash;
@@ -92,11 +93,23 @@ async function load() {
   render();
   const returning = Boolean(store.data.spoilersOk || store.data.betaNoticeSeen);
   if (maybeWelcome()) markNewsSeen();          // new players learn the current rules from the welcome + How to play
-  else if (refiled) {
-    const d = $("#dialog-refiled");
-    d.addEventListener("close", () => maybeNews(returning), { once: true });
-    openDialog(d);
-  } else maybeNews(returning);
+  else {
+    // returning players: one pop-up after another, each only when it applies
+    const queue = [];
+    if (refiled) queue.push(() => $("#dialog-refiled"));
+    queue.push(() => newsDialog(returning));
+    if (returning && corrected) queue.push(() => correctionDialog(corrected));
+    const next = () => {
+      while (queue.length) {
+        const d = queue.shift()();
+        if (!d) continue;
+        d.addEventListener("close", next, { once: true });
+        openDialog(d);
+        return;
+      }
+    };
+    next();
+  }
   setInterval(tick, 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 }
@@ -1139,12 +1152,43 @@ function markNewsSeen() {
   store.save();
 }
 
-function maybeNews(returning) {
-  if (!returning || store.data.newsSeen === NEWS_ID) return;
+// Returns the "What's new" dialog if this player should see it, or null.
+function newsDialog(returning) {
+  if (!returning || store.data.newsSeen === NEWS_ID) return null;
   markNewsSeen();
   const dialog = $("#dialog-news");
   dialog.addEventListener("close", () => $("#guess-input")?.focus({ preventScroll: true }), { once: true });
-  openDialog(dialog);
+  return dialog;
+}
+
+// Fixes to a daily file that players may already have played. Each one clears that file's saved
+// result once, so the player can play the corrected file. Add an entry here whenever
+// data/schedule.json is edited by hand for a day that has already started.
+const CORRECTIONS = [
+  { id: "2026-12-19-power", mode: "power", number: 63, until: 63 },
+];
+
+// Returns { cleared, correction } for the newest correction this player hasn't had yet, or null.
+function applyCorrections() {
+  const done = (store.data.corrections ||= []);
+  let result = null;
+  for (const c of CORRECTIONS) {
+    if (done.includes(c.id)) continue;
+    done.push(c.id);
+    const saved = store.data.progress?.[c.mode]?.[c.number];
+    const cleared = Boolean(saved && saved.g.length);
+    if (saved) delete store.data.progress[c.mode][c.number];
+    // only worth a pop-up if they played it, or the file is still current for them
+    if (cleared || today <= c.until) result = { cleared, correction: c };
+  }
+  store.save();
+  return result;
+}
+
+function correctionDialog({ cleared }) {
+  const dialog = $("#dialog-corrected");
+  $("#corrected-cleared").hidden = !cleared;
+  return dialog;
 }
 
 function maybeWelcome() {

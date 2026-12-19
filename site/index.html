@@ -203,6 +203,19 @@
   </form>
 </dialog>
 
+<dialog id="dialog-corrected" class="memo" closedby="any" aria-labelledby="corrected-title">
+  <form method="dialog" class="memo-close"><button aria-label="Close">Close</button></form>
+  <h2 id="corrected-title">Power file #63 has been changed</h2>
+  <p>By mistake, the Power file for 19 December (#63) had the same cape as that day's Lineup. The two files are
+     meant to have different capes every day, and from now on they always will.</p>
+  <p>Power file #63 now has a different cape.</p>
+  <p id="corrected-cleared">You had already played the old one, so your result for it has been cleared. You can play
+     the new file now, from the Archive if the day has passed.</p>
+  <form method="dialog" class="memo-actions">
+    <button value="ok" class="button button-primary" autofocus>Got it</button>
+  </form>
+</dialog>
+
 <dialog id="dialog-refiled" class="memo" aria-labelledby="refiled-title">
   <h2 id="refiled-title">The files have been reorganised</h2>
   <p>A big update to the cape files changed many details, so every daily answer, past ones included,
