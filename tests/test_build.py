@@ -205,6 +205,24 @@ class Schedule(unittest.TestCase):
         self.assertEqual([T("Glow-worm P.3"), T("Ward Arc 10"), T("Ward Eclipse"), T("Ward Arc 11"), T("Ward epilogue")],
                          [2, 2, 2, 3, 3])
         self.assertEqual([T("PRT Quest", "PRT Quest"), T("PHO Sunday", "PHO Sunday")], [4, 4])
+        self.assertEqual(bd.difficulty_tier({"arc": "Ward Arc 9", "introduced": "Ward", "type": "Shade"}), 4)
+
+    def test_modes_never_share_a_character(self):
+        # tiny pools that overlap fully, with two names for one character (same group)
+        pools = {m: ["a", "b", "c", "skitter", "weaver"] for m in bd.MODES}
+        groups = {"weaver": "skitter"}
+        today = dt.date(2026, 1, 1)
+        s = bd.draw_schedule({}, pools, today, lambda w: None, groups=groups)
+        g = lambda t: groups.get(bd.decode_id(t), bd.decode_id(t))
+        for lt, pt in zip(s["modes"]["lineup"], s["modes"]["power"]):
+            self.assertNotEqual(g(lt), g(pt))
+        # an old schedule with a clash: today stays as it was, later kept days are re-drawn
+        clash = {"launch": today.isoformat(), "edition": 1,
+                 "modes": {m: [bd.encode_id("a")] * 3 for m in bd.MODES}}
+        later = bd.draw_schedule(clash, pools, today, lambda w: None, groups=groups)
+        self.assertEqual(bd.decode_id(later["modes"]["power"][0]), "a")
+        for lt, pt in list(zip(later["modes"]["lineup"], later["modes"]["power"]))[1:]:
+            self.assertNotEqual(g(lt), g(pt))
 
     def test_days_follow_the_weekly_ramp(self):
         launch = dt.date(2026, 10, 18)                      # a Sunday

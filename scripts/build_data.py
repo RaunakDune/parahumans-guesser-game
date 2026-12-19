@@ -583,7 +583,10 @@ WEEKDAY_TIER = {6: 0, 0: 0, 1: 0, 2: 1, 3: 2, 4: 3, 5: 4}
 
 def difficulty_tier(cape: dict) -> int:
     """Easiest: Worm Arcs 1-20. Easy: Worm Arc 21 to the epilogue. Medium: Glow-worm and Ward
-    Arcs 1-10 (with Eclipse). Hard: Ward Arc 11 to the epilogue. Hardest: PRT Quest, PHO Sunday."""
+    Arcs 1-10 (with Eclipse). Hard: Ward Arc 11 to the epilogue. Hardest: PRT Quest, PHO Sunday,
+    and every Shade, wherever it first appears."""
+    if cape.get("type") == "Shade":         # Glaistig Uaine's ghosts are obscure: always Hardest
+        return 4
     arc = cape.get("arc") or ""
     m = re.match(r"(Worm|Ward) Arc (\d+)$", arc)
     if m:
@@ -612,7 +615,10 @@ def load_schedule() -> dict:
 
 def draw_schedule(previous: dict, pools: dict[str, list[str]], today: dt.date, warn,
                   redraw: bool = False, keep_through: dt.date | None = None,
-                  tiers: dict[str, int] | None = None) -> dict:
+                  tiers: dict[str, int] | None = None, groups: dict[str, str] | None = None) -> dict:
+    """Draw each mode's daily answers. The Power file never uses the same character as the
+    Lineup on the same day (same group, so Skitter and Weaver count as one)."""
+    group = (lambda c: groups.get(c, c)) if groups else (lambda c: c)
     launch = dt.date.fromisoformat(previous["launch"]) if previous.get("launch") else today
     edition = int(previous.get("edition", 1)) + (1 if redraw and previous else 0)
     today_index = (today - launch).days
@@ -634,10 +640,17 @@ def draw_schedule(previous: dict, pools: dict[str, list[str]], today: dt.date, w
         by_tier = {}
         for c in pool:
             by_tier.setdefault(tiers.get(c, 2) if tiers else 0, []).append(c)
-        while len(days) <= today_index + HORIZON_DAYS:
-            index = len(days)
+        # characters already used by the modes drawn before this one, day by day
+        taken = [set() for _ in range(today_index + HORIZON_DAYS + 1)]
+        for other in out["modes"].values():
+            for i, t in enumerate(other[: len(taken)]):
+                taken[i].add(group(decode_id(t)))
+
+        def pick(index: int, days: list[str]) -> str:
             seed = int(hashlib.sha256(f"{mode}:{launch}:{index}{salt}".encode()).hexdigest(), 16)
             rng = random.Random(seed)
+            clash = taken[index] if index < len(taken) else set()
+            free = lambda cs: [c for c in cs if group(c) not in clash]
             recent = set(days[-recent_window:])
             if tiers:
                 # the day's tier, then the nearest tiers, until one has a cape not used recently
@@ -650,13 +663,22 @@ def draw_schedule(previous: dict, pools: dict[str, list[str]], today: dt.date, w
                     members = set(tier_pool)
                     used = [c for c in days if c in members]
                     tier_recent = set(used[-max(1, min(len(tier_pool) // 2, 120)):])
-                    choices = [c for c in tier_pool if c not in tier_recent]
+                    choices = free(c for c in tier_pool if c not in tier_recent)
                     if choices:
                         break
-                choices = choices or by_tier.get(want) or pool
+                choices = choices or free(by_tier.get(want, [])) or free(pool) or pool
             else:
-                choices = [c for c in pool if c not in recent] or pool
-            days.append(rng.choice(choices))
+                choices = free(c for c in pool if c not in recent) or free(pool) or pool
+            return rng.choice(choices)
+
+        # a kept day that clashes with another mode is re-drawn, unless players may already have it
+        for i in range(today_index + 1, len(days)):
+            if i < len(taken) and group(days[i]) in taken[i]:
+                days[i] = pick(i, days[:i])
+                warn(f"{mode} puzzle #{i + 1} ({launch + dt.timedelta(days=i)}) had the same character as "
+                     "another mode that day; re-drawn")
+        while len(days) <= today_index + HORIZON_DAYS:
+            days.append(pick(len(days), days))
         out["modes"][mode] = [encode_id(x) for x in days]
     return out
 
@@ -714,7 +736,7 @@ def build(workbook: Path, now_utc: dt.datetime, write: bool = True, quiet: bool 
     known_ids = {c["id"] for c in capes}
     tiers = {c["id"]: difficulty_tier(c) for c in capes}
     schedule = draw_schedule(load_schedule(), pools, today, warn, redraw=redraw, keep_through=keep_through,
-                             tiers=tiers)
+                             tiers=tiers, groups={c["id"]: c["group"] for c in capes})
     launch = dt.date.fromisoformat(schedule["launch"])
     names = {c["id"]: c["name"] for c in capes}
     frozen = (today - launch).days + FREEZE_DAYS_AHEAD + 1
