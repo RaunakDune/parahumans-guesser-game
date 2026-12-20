@@ -709,3 +709,51 @@ dialog.memo:modal { overscroll-behavior: contain; }
   .day[aria-current=true] { text-decoration: underline 3px; }
   .day[aria-current=true]::after { display: none; }
 }
+
+/* ---------------------------------------------------------------- narrow lineup
+   Below 48.45em (about 775px) the seven-column table no longer fits and had to be scrolled
+   sideways. There, each guess becomes a name line with its seven tiles underneath and the
+   notes fold behind one line; on phones (35em) headings and some values also shorten. Keep the width in
+   step with NARROW in app.js. Wider screens keep the table exactly as before. */
+.v-short, .notes-toggle { display: none; }
+@media (max-width: 48.45em) {
+
+  .notes-toggle {
+    display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 14px; padding: 8px 0;
+    background: none; border: 0; border-top: 1px dashed var(--manila-edge); border-bottom: 1px dashed var(--manila-edge);
+    color: var(--ink); font: inherit; font-size: var(--s-1); text-align: left; cursor: pointer; min-block-size: 44px;
+  }
+  .notes-toggle::before { content: "▸"; font-size: .9em; }
+  .notes-toggle[aria-expanded="true"]::before { content: "▾"; }
+  .notes-toggle.is-new { font-weight: 700; }
+  .clues.is-folded { display: none; }
+
+  .lineup-scroll { overflow: visible; margin: 0; padding: 0; }
+  .lineup { display: block; min-width: 0; margin-top: 8px; }
+  .lineup thead, .lineup tbody { display: block; }
+  .lineup tr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 3px; }
+  .lineup thead th:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .lineup th { width: auto; padding: 0 0 2px; font-size: .8rem; overflow-wrap: anywhere; }
+  .lineup td { padding: 0; }
+  .lineup td.who { grid-column: 1 / -1; padding: 10px 0 4px; font-size: var(--s0); }
+  .who-aka { display: inline; margin-left: 6px; font-size: .8em; }
+  .who-note { display: inline; margin-left: 6px; }
+  .tile { height: 62px; padding: 5px 4px 4px; gap: 2px; font-size: .9rem; line-height: 1.05; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+  .tile-long .tile-value { font-size: .92em; }
+  .tile-xlong .tile-value { font-size: .8em; }
+  .notes-toggle { align-items: baseline; }
+  .tile-arc .tile-value { white-space: normal; font-size: 1em; }
+}
+@media (max-width: 35em) {   /* phones: shortened headings and values, smaller tiles */
+  .v-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .v-short { display: inline; }
+  .tile { height: 58px; padding: 4px 3px 3px; gap: 1px; font-size: .78rem; line-height: 1; }
+  .tile-mark { font-size: .72rem; }
+  .tile-long .tile-value { font-size: .88em; line-height: 1; }
+  .tile-xlong .tile-value { font-size: .74em; line-height: 1; }
+}
+@media (max-width: 22.5em) {   /* 360px and below: every pixel of width goes to the tiles */
+  .sheet { padding-left: 10px; padding-right: 10px; }
+  .lineup tr { column-gap: 2px; }
+  .tile { padding: 4px 2px 3px; font-size: .74rem; }
+}

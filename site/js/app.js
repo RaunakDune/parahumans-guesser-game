@@ -22,6 +22,22 @@ const LINEUP_HINTS = [
   { after: 2, label: "Introduced in", width: 6, value: (c) => seriesText(c) },
   { after: 4, label: "Cluster cape", width: 4, value: (c) => clusterText(c) },
 ];
+// Phones and narrow windows: the Lineup's seven tiles sit under each name instead of beside it,
+// and the notes fold into one line. Must match the media query in style.css; wider screens
+// (where the full table already fits) never see any of this.
+const NARROW = window.matchMedia("(max-width: 48.45em)");
+const SHORT_LABEL = { disposition: "Disp.", "power": "Power", arc: "Arc" };
+function shortValue(field, value) {
+  if (field === "arc") return value.replace(/ Arc (\d+)$/, " $1");          // "Worm Arc 14" -> "Worm 14"
+  if (field === "type") return value.replace(/\s*\(.*\)$/, "");             // "Other (Entity/AI)" -> "Other"
+  return value;
+}
+// Full text for screen readers and wide screens, a shorter version shown on narrow screens.
+function fullAndShort(full, short) {
+  return short === full ? full
+    : [h("span", { class: "v-full" }, full), h("span", { class: "v-short", "aria-hidden": "true" }, short)];
+}
+
 // Optional third Lineup note: the power description, offered after this many guesses.
 // Revealing it changes nothing about the score, stats or the shared result.
 const POWER_NOTE_AFTER = 6;
@@ -292,6 +308,11 @@ function submitGuess(cape) {
   }
   puzzle.save();
   render();
+  // On a phone the newest row can land below the screen (or under the keyboard): bring it up.
+  if (NARROW.matches && mode === "lineup" && !progress.done) {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    document.querySelector(".lineup tbody tr")?.scrollIntoView({ block: "nearest", behavior: motion });
+  }
 }
 
 function revealAnswer() {
@@ -758,8 +779,8 @@ function renderLineup(puzzle) {
   const rows = [...progress.g].reverse().map((id) => {
     const guess = byId.get(id);
     if (!guess) return null;
-    return h("tr", {},
-      h("td", { class: "who" }, guess.name,
+    return h("tr", { role: "row" },
+      h("td", { class: "who", role: "cell" }, guess.name,
         guess.group !== answer.group && otherCapeNames(guess).length
           ? h("span", { class: "who-aka" }, `aka ${otherCapeNames(guess).join(", ")}`) : "",
         isIncomplete(guess) ? h("span", { class: "who-note" }, "File incomplete") : ""),
@@ -772,19 +793,20 @@ function renderLineup(puzzle) {
         // Long values step down a size so they fit the fixed tile height.
         const size = clue.field === "arc" && /( Arc \d+| Eclipse)$/.test(value) ? " tile-arc"   // "Worm Arc 14" stays on one line
           : total > 20 || longest > 10 ? " tile-xlong" : longest > 8 ? " tile-long" : "";
-        return h("td", {},
+        return h("td", { role: "cell" },
           h("div", { class: `tile tile-${result}${size}`, title: `${clue.label}: ${value.replace(/\u200b/g, "")} (${tileWord(clue.field, result, guess, answer)})` },
             h("span", { class: "tile-mark" + (clue.field === "arc" && arcDirection(guess, answer) ? " tile-mark-arrow" : ""), "aria-hidden": "true" }, tileMark(clue.field, result, guess, answer)),
-            h("span", { class: "tile-value" }, value),
+            h("span", { class: "tile-value" }, fullAndShort(value, shortValue(clue.field, value))),
             h("span", { class: "sr-only" }, `, ${tileWord(clue.field, result, guess, answer)}`)));
       }));
   });
   const table = progress.g.length
     ? h("div", { class: "lineup-scroll" },
-        h("table", { class: "lineup" },
+        h("table", { class: "lineup", role: "table" },
           h("caption", { class: "sr-only" }, "Your guesses compared with the target"),
-          h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Cape"), game.clues.map((c) => h("th", { scope: "col" }, headingButton(c))))),
-          h("tbody", {}, rows)),
+          h("thead", { role: "rowgroup" }, h("tr", { role: "row" }, h("th", { scope: "col", role: "columnheader" }, "Cape"),
+            game.clues.map((c) => h("th", { scope: "col", role: "columnheader" }, headingButton(c))))),
+          h("tbody", { role: "rowgroup" }, rows)),
         h("p", { class: "lineup-legend" },
           h("span", { class: "k-match" }, "✓ matches"),
           h("span", { class: "k-near" }, game.clues.some((c) => c.field === "arc")
@@ -796,7 +818,20 @@ function renderLineup(puzzle) {
   const misses = progress.g.length - (progress.won ? 1 : 0);
   const notes = notesList(LINEUP_HINTS, misses, progress.done, (hint) => hint.value(answer), (hint) => hint.label);
   notes.append(powerNote(puzzle));
-  return [notes, ...guessArea(puzzle), table];
+  notes.id = "lineup-notes";
+  // Narrow screens only: the notes fold behind one line so the guesses stay near the top.
+  const opened = LINEUP_HINTS.filter((hint) => progress.done || misses >= hint.after).length
+    + (progress.done || progress.powerShown ? 1 : 0);
+  const fresh = state.fresh?.clue && LINEUP_HINTS.some((hint) => misses === hint.after);
+  const offered = !progress.done && !progress.powerShown && progress.g.length >= POWER_NOTE_AFTER;
+  const extra = [fresh ? "1 new" : "", offered ? "power description offered" : ""].filter(Boolean).join(", ");
+  if (!state.notesOpen) notes.classList.add("is-folded");
+  const toggle = h("button", {
+    type: "button", id: "notes-toggle", class: "notes-toggle" + (fresh ? " is-new" : ""),
+    "aria-expanded": String(Boolean(state.notesOpen)), "aria-controls": "lineup-notes",
+    onclick: () => { state.notesOpen = !state.notesOpen; render(); },
+  }, `Notes: ${opened} of ${LINEUP_HINTS.length + 1} open${extra ? `, ${extra}` : ""}`);
+  return [toggle, notes, ...guessArea(puzzle), table];
 }
 
 function guessArea(puzzle) {
@@ -1260,7 +1295,7 @@ function headingButton(clue) {
   return h("button", {
     type: "button", class: "th-info", "aria-expanded": "false", "aria-controls": "detail-pop",
     onclick: (e) => { e.stopPropagation(); toggleDetail(e.currentTarget, clue); },
-  }, clue.label);
+  }, fullAndShort(clue.label, SHORT_LABEL[clue.field] || clue.label));
 }
 
 function closeDetail() {
