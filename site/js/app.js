@@ -161,7 +161,8 @@ function answerFor(mode, number) {
   const tokens = game.schedule[mode] || [];
   const id = decodeId(tokens[number - 1] || "");
   const cape = byId.get(id);
-  if (cape && (cape.pool || []).includes(mode)) return cape;
+  // A drawn answer stays the answer, even if spreadsheet changes since then took the cape out of the pool.
+  if (cape) return cape;
   // Beyond the drawn schedule, or the cape was removed from the sheet: stable stand-in.
   const pool = poolFor(mode);
   return pool[hash(`${mode}:${number}`) % pool.length];
@@ -271,6 +272,13 @@ function arcDirection(guess, answer) {
   if (guess.arcOrder == null || answer.arcOrder == null || guess.arcOrder === answer.arcOrder) return null;
   return answer.arcOrder > guess.arcOrder ? "later" : "earlier";
 }
+
+// A wrong guess that matches the subject on every detail. The build keeps such capes out of the answers,
+// but an early file (Lineup #2: Nice Guy and Miasma) was drawn before that rule existed.
+function isLookAlike(guess, answer) {
+  return !sameCape(guess, answer) && game.clues.every((c) => compareField(c.field, guess, answer) === "match");
+}
+const LOOK_ALIKE_NOTE = "Look-alike: all seven details match, but this isn't the answer.";
 
 function tileMark(field, result, guess, answer) {
   const dir = field === "arc" ? arcDirection(guess, answer) : null;
@@ -394,6 +402,7 @@ function describeOpened(mode, misses, answer) {
   const guess = byId.get(currentPuzzle().progress.g.at(-1));
   const note = LINEUP_HINTS.find((x) => x.after === misses);
   return game.clues.map((c) => `${c.label} ${tileWord(c.field, compareField(c.field, guess, answer), guess, answer)}`).join(", ") + "."
+    + (isLookAlike(guess, answer) ? ` ${LOOK_ALIKE_NOTE}` : "")
     + (note ? ` New note, ${note.label}: ${note.value(answer)}.` : "");
 }
 
@@ -815,7 +824,8 @@ function renderLineup(puzzle) {
       h("td", { class: "who", role: "cell" }, guess.name,
         guess.group !== answer.group && otherCapeNames(guess).length
           ? h("span", { class: "who-aka" }, `aka ${otherCapeNames(guess).join(", ")}`) : "",
-        isIncomplete(guess) ? h("span", { class: "who-note" }, "File incomplete") : ""),
+        isIncomplete(guess) ? h("span", { class: "who-note" }, "File incomplete") : "",
+        isLookAlike(guess, answer) ? h("span", { class: "who-lookalike" }, LOOK_ALIKE_NOTE) : ""),
       game.clues.map((clue) => {
         const result = compareField(clue.field, guess, answer);
         // Allow a line break after each "/" in multi-team names.
