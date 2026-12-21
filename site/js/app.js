@@ -1266,7 +1266,7 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
 // Players who accepted spoilers before the beta notice existed see the beta part once on its own.
 // "What's new" pop-up: shown once to returning players for each NEWS_ID.
 // For the next round of changes, rewrite #dialog-news in index.html and bump NEWS_ID.
-const NEWS_ID = "2026-12-18";
+const NEWS_ID = "2026-12-21";
 
 function markNewsSeen() {
   if (store.data.newsSeen === NEWS_ID) return;
