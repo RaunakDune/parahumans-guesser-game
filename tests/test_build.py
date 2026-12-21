@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import build_data as bd  # noqa: E402
+import stamp_assets  # noqa: E402
 
 UTC = dt.timezone.utc
 
@@ -270,6 +271,26 @@ class RealWorkbook(unittest.TestCase):
         names = [bd.fold(c["name"]) for c in data["capes"]]
         self.assertEqual(len(names), len(set(names)), "duplicate cape names")
         self.assertIsInstance(game["_warnings"], list)
+
+
+class StampAssets(unittest.TestCase):
+    def test_links_get_a_code_that_follows_the_contents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp) / "site"
+            shutil.copytree(Path(__file__).resolve().parent.parent / "site", site)
+            codes = stamp_assets.stamp(site)
+            self.assertEqual(set(codes), {"js/app.js", "js/util.js", "js/analytics.js", "css/style.css"})
+            page = (site / "index.html").read_text(encoding="utf-8")
+            self.assertIn(f'src="js/app.js?v={codes["js/app.js"]}"', page)
+            self.assertIn(f'href="css/style.css?v={codes["css/style.css"]}"', page)
+            self.assertEqual(stamp_assets.stamp(site), codes)   # running it twice changes nothing
+            with open(site / "js/util.js", "a", encoding="utf-8") as f:
+                f.write("// changed\n")
+            again = stamp_assets.stamp(site)
+            # app.js imports util.js, so both addresses change; the untouched files keep theirs
+            self.assertNotEqual(again["js/util.js"], codes["js/util.js"])
+            self.assertNotEqual(again["js/app.js"], codes["js/app.js"])
+            self.assertEqual(again["css/style.css"], codes["css/style.css"])
 
 
 if __name__ == "__main__":

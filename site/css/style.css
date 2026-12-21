@@ -33,6 +33,13 @@
   src: url(../fonts/courier-prime-latin-ext-400-italic.woff2) format("woff2");
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 
+/* Shown for a moment while Big Shoulders loads: an ordinary font scaled to the same width and
+   height, so nothing moves when the real one arrives. */
+@font-face { font-family: "Big Shoulders Stand-in"; font-weight: 500; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans");
+  size-adjust: 67.8%; ascent-override: 145.2%; descent-override: 31.4%; line-gap-override: 0.0%; }
+@font-face { font-family: "Big Shoulders Stand-in"; font-weight: 800; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Liberation Sans Bold");
+  size-adjust: 76.7%; ascent-override: 128.4%; descent-override: 27.8%; line-gap-override: 0.0%; }
+
 :root {
   --night: #08131f;
   --river: #0f2233;
@@ -52,7 +59,7 @@
   --near: #a8650a;
   --miss: #8f2a22;
 
-  --display: "Big Shoulders", "Arial Narrow", "Roboto Condensed", sans-serif-condensed, sans-serif;
+  --display: "Big Shoulders", "Big Shoulders Stand-in", "Arial Narrow", "Roboto Condensed", sans-serif-condensed, sans-serif;
   --type: "Courier Prime", "Courier New", Courier, monospace;
 
   /* modular scale, ratio 1.25 from 16px */
@@ -241,6 +248,10 @@ main {
   overflow-x: clip;
 }
 .loading { margin: 0; font-style: italic; }
+/* While the file loads, hold some space and keep the footer hidden so it doesn't jump. */
+.sheet:has(> .loading) { min-height: 60vh; }
+main:has(.loading) ~ .colophon { visibility: hidden; }
+@media (scripting: none) { .loading { display: none; } main:has(.loading) ~ .colophon { visibility: visible; } }
 
 .file-head {
   display: flex;
@@ -540,12 +551,15 @@ button.day-started { border: 2px solid var(--near); }
   line-height: .9;
   color: var(--manila);
 }
+.report h2:focus { outline: none; }   /* focused by the game when a file closes; not a control */
 .report .aka { margin: 6px 0 16px; color: var(--sodium-soft); }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0 0 16px; }
 .facts dt { color: #b9a77d; }
 .facts dd { margin: 0; }
 .report-power { margin: 0 0 18px; font-style: italic; color: var(--manila-light); max-width: 62ch; }
 .report-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.share-option { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 4px 0; max-width: 62ch; font-size: var(--s-1); cursor: pointer; }
+.share-option input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--sodium); }
 .agents-record { margin: 18px 0 4px; padding: 14px 16px; border: 1px dashed color-mix(in srgb, var(--manila) 45%, transparent); }
 .agents-record h3 { margin: 0 0 10px; font-family: var(--display); font-weight: 800; font-size: var(--s1); letter-spacing: .02em; color: var(--manila); }
 .record-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 18px; margin: 0; }
@@ -627,6 +641,10 @@ dialog.memo:modal { overscroll-behavior: contain; }
 .db-table th:first-child { text-align: left; white-space: normal; }
 .db-table thead th { font-family: var(--display); font-weight: 800; color: var(--ink); border-bottom: 2px solid var(--ink); }
 .db-table tbody th { font-weight: 400; }
+.backup label { display: block; margin-bottom: 4px; }
+.backup textarea { display: block; width: 100%; padding: 8px; border: 2px solid var(--ink); border-radius: 0; background: #f6ead0; color: var(--ink); font: inherit; font-size: 1rem; resize: none; }
+.backup p { margin: 8px 0; }
+.backup-status { min-height: 3em; font-size: var(--s-1); }
 .db-note { font-size: var(--s-1); color: var(--ink-soft); margin: 4px 0 0; }
 .memo-help h2 { margin-bottom: 10px; }
 /* Pin the top edge so the box doesn't jump when pages of different length are shown. */
@@ -749,11 +767,10 @@ dialog.memo:modal { overscroll-behavior: contain; }
   .v-short { display: inline; }
   .tile { height: 58px; padding: 4px 3px 3px; gap: 1px; font-size: .78rem; line-height: 1; }
   .tile-mark { font-size: .72rem; }
-  .tile-long .tile-value { font-size: .88em; line-height: 1; }
-  .tile-xlong .tile-value { font-size: .74em; line-height: 1; }
+  .tile-long .tile-value, .tile-xlong .tile-value { font-size: .7rem; line-height: 1; }   /* 11px: the smallest text on the site */
 }
 @media (max-width: 22.5em) {   /* 360px and below: every pixel of width goes to the tiles */
   .sheet { padding-left: 10px; padding-right: 10px; }
   .lineup tr { column-gap: 2px; }
-  .tile { padding: 4px 2px 3px; font-size: .74rem; }
+  .tile { padding: 4px 2px 3px; font-size: .7rem; }
 }

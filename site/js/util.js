@@ -16,7 +16,7 @@ export function h(tag, attrs = {}, ...children) {
     if (value === false || value == null) continue;
     if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2), value);
     else if (key === "class") node.className = value;
-    else if (key === "html") node.innerHTML = value;
+    else if (key === "style") Object.assign(node.style, value);   // an object: the security policy blocks style="" text
     else node.setAttribute(key, value === true ? "" : value);
   }
   for (const child of children.flat(Infinity)) {
@@ -30,21 +30,105 @@ export function h(tag, attrs = {}, ...children) {
 const KEY = "parahumandle:v1";   // storage key kept from the game's first name so saved progress carries over
 let memory = {};
 
+const isObject = (x) => Boolean(x) && typeof x === "object" && !Array.isArray(x);
+
+function readSaved() {
+  let raw = null;
+  try {
+    raw = window.localStorage.getItem(KEY);
+    if (!raw) return {};
+    const data = JSON.parse(raw);
+    if (isObject(data)) return data;
+  } catch { /* unreadable: handled below */ }
+  // Damaged data: start clean, but keep a copy so it could still be recovered by hand.
+  if (raw) try { window.localStorage.setItem(`${KEY}:damaged`, raw); } catch {}
+  return {};
+}
+
+// The further along of two saves of the same file: finished beats unfinished, then more guesses.
+// On a tie, `a` wins.
+function furtherAlong(a, b) {
+  if (!isObject(a) || !Array.isArray(a.g)) return b;
+  if (!isObject(b) || !Array.isArray(b.g)) return a;
+  const rank = (p) => (p.done ? 2e6 : 0) + (p.done && p.onDay ? 1e6 : 0) + p.g.length;
+  const best = rank(b) > rank(a) ? b : a;
+  for (const flag of ["t", "s", "powerShown"]) if (a[flag] || b[flag]) best[flag] ||= a[flag] || b[flag];
+  return best;
+}
+
+/** Combine two saves without losing a result from either. Settings come from `main`. */
+export function mergeSaves(main, other) {
+  const out = { ...other, ...main };
+  if ((main.edition || 1) !== (other.edition || 1)) {
+    // Results from an older set of answers don't count any more.
+    const newer = (main.edition || 1) > (other.edition || 1) ? main : other;
+    return { ...out, edition: newer.edition, progress: newer.progress || {} };
+  }
+  out.progress = {};
+  for (const mode of new Set([...Object.keys(other.progress || {}), ...Object.keys(main.progress || {})])) {
+    const a = main.progress?.[mode] || {}, b = other.progress?.[mode] || {};
+    out.progress[mode] = {};
+    for (const n of new Set([...Object.keys(b), ...Object.keys(a)])) out.progress[mode][n] = furtherAlong(a[n], b[n]);
+  }
+  for (const flag of ["spoilersOk", "betaNoticeSeen"]) if (main[flag] || other[flag]) out[flag] = true;
+  out.corrections = [...new Set([...(other.corrections || []), ...(main.corrections || [])])];
+  if ((other.newsSeen || "") > (main.newsSeen || "")) out.newsSeen = other.newsSeen;
+  return out;
+}
+
 export const store = {
-  load() {
-    try {
-      const raw = window.localStorage.getItem(KEY);
-      memory = raw ? JSON.parse(raw) : {};
-    } catch {
-      memory = memory || {};
-    }
-    return memory;
-  },
-  save() {
+  key: KEY,
+  load() { memory = readSaved(); return memory; },
+  /** Saves, first folding in anything another open tab has saved since. */
+  save() { memory = mergeSaves(memory, readSaved()); this.write(); },
+  /** Saves exactly what is in memory: for when results are being cleared on purpose. */
+  write() {
     try { window.localStorage.setItem(KEY, JSON.stringify(memory)); } catch { /* private mode: keep in memory */ }
   },
+  /** Picks up what another tab saved. */
+  sync() { memory = mergeSaves(readSaved(), memory); },
+  /** Folds a restored backup into the results here. */
+  add(backup) { memory = mergeSaves(memory, backup); this.save(); },
   get data() { return memory; },
 };
+
+// ---------------------------------------------------------------- backup code
+const BACKUP_PREFIX = "WORMDLE1.";
+
+export function backupCode() {
+  const { progress, edition, agent, corrections } = memory;
+  const bytes = new TextEncoder().encode(JSON.stringify({ progress, edition, agent, corrections }));
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return BACKUP_PREFIX + btoa(binary);
+}
+
+/** Reads a backup code, keeping only what a real save can contain. Returns null if it isn't one. */
+export function readBackup(text) {
+  const code = String(text || "").replace(/\s+/g, "");
+  if (!code.startsWith(BACKUP_PREFIX)) return null;
+  try {
+    const bytes = Uint8Array.from(atob(code.slice(BACKUP_PREFIX.length)), (c) => c.charCodeAt(0));
+    const raw = JSON.parse(new TextDecoder().decode(bytes));
+    if (!isObject(raw)) return null;
+    const out = { edition: Number(raw.edition) || 1, progress: {}, corrections: [] };
+    if (Number.isInteger(raw.agent) && raw.agent >= 1000 && raw.agent <= 9999) out.agent = raw.agent;
+    if (Array.isArray(raw.corrections)) out.corrections = raw.corrections.filter((x) => typeof x === "string");
+    for (const mode of ["lineup", "power"]) {
+      out.progress[mode] = {};
+      for (const [n, p] of Object.entries(raw.progress?.[mode] || {})) {
+        if (!/^[1-9]\d{0,4}$/.test(n) || !isObject(p) || !Array.isArray(p.g)) continue;
+        const clean = { g: p.g.filter((id) => typeof id === "string"), done: Boolean(p.done), won: Boolean(p.won), onDay: Boolean(p.onDay) };
+        for (const flag of ["revealed", "powerShown"]) if (p[flag]) clean[flag] = true;
+        for (const flag of ["t", "s"]) if (p[flag]) clean[flag] = 1;
+        out.progress[mode][n] = clean;
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
 
 // ---------------------------------------------------------------- schedule
 const SCHEDULE_KEY = new TextEncoder().encode("brockton-bay");

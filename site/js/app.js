@@ -2,10 +2,10 @@
 // Data comes from data/game.json, which scripts/build_data.py builds from the Excel workbook.
 
 import {
-  fold, h, store, decodeId, hash, puzzleNumberFor, dateOfPuzzle, shortDate,
+  fold, h, store, backupCode, readBackup, decodeId, hash, puzzleNumberFor, dateOfPuzzle, shortDate,
   msUntilReset, formatCountdown,
 } from "./util.js";
-import { trackFinish, trackShare, lineupRecord } from "./analytics.js";
+import { trackFinish, trackShare, lineupRecord, resumeEvents } from "./analytics.js";
 
 const MODES = {
   lineup: { tab: "Lineup", file: "Identification lineup", limited: false },
@@ -27,10 +27,18 @@ const LINEUP_HINTS = [
 // (where the full table already fits) never see any of this.
 const NARROW = window.matchMedia("(max-width: 48.45em)");
 const SHORT_LABEL = { disposition: "Disp.", "power": "Power", arc: "Arc" };
+const SHORT_TEAM = { "Slaughterhouse Nine": "S9", "Empire Eighty-Eight": "E88", "Coil's Organization": "Coil's Org." };
+// Where long words may break on a phone-sized tile. The hyphen shows only if the word is split.
+// A new long team name works without being listed here; the browser then picks the break itself.
+const BREAKS = new Map(("Protec-torate Indepen-dent Irreg-ulars Impris-oned Fault-line's Ambas-sadors Fore-sight Travel-ers "
+  + "Under-siders Tuurn-gait Salty-kovkava Death-chester Shep-herds Break-through Malfunc-tions Merch-ants Merce-nary "
+  + "Moon-walkers Speed-runners Mega-cluster Dragon-slayers Heart-broken Needle-points Neighbor-hood Blast-germ "
+  + "End-bringer Projec-tion Non-binary").split(" ").map((w) => [w.replace("-", ""), w.replace("-", "\u00ad")]));
 function shortValue(field, value) {
   if (field === "arc") return value.replace(/ Arc (\d+)$/, " $1");          // "Worm Arc 14" -> "Worm 14"
-  if (field === "type") return value.replace(/\s*\(.*\)$/, "");             // "Other (Entity/AI)" -> "Other"
-  return value;
+  if (field === "type") value = value.replace(/\s*\(.*\)$/, "");            // "Other (Entity/AI)" -> "Other"
+  if (field === "team") value = SHORT_TEAM[value] || value.replace(/^The /, "");
+  return value.split(" ").map((w) => BREAKS.get(w) || w).join(" ");
 }
 // Full text for screen readers and wide screens, a shorter version shown on narrow screens.
 function fullAndShort(full, short) {
@@ -43,7 +51,12 @@ function fullAndShort(full, short) {
 const POWER_NOTE_AFTER = 6;
 const MARK = { match: "✓", near: "≈", miss: "✗" };
 const MARK_WORD = { match: "matches", near: "partly matches, sharing a power class", miss: "doesn't match" };
-const SHARE_TILE = { match: "🟩", near: "🟨", miss: "🟥" };
+// Squares in a shared result. The second set is easier to tell apart with colour blindness.
+const SHARE_TILES = {
+  standard: { match: "🟩", near: "🟨", miss: "🟥" },
+  blueOrange: { match: "🟦", near: "⬜", miss: "🟧" },
+};
+const shareTiles = () => SHARE_TILES[store.data.blueOrange ? "blueOrange" : "standard"];
 // Redaction bars have a fixed width per clue so their length never hints at the answer.
 const BAR_WIDTH = { disposition: 8, type: 9, gender: 7, status: 6, team: 13, power: 9 };
 
@@ -78,7 +91,7 @@ async function load() {
     if (!res.ok) throw new Error(res.status);
     game = await res.json();
   } catch {
-    sheet.replaceChildren(h("p", { class: "loading" },
+    sheet.replaceChildren(h("p", { class: "load-error", role: "alert" },
       "The case files didn't load. Check your connection and refresh the page."));
     return;
   }
@@ -126,8 +139,18 @@ async function load() {
     };
     next();
   }
+  resumeEvents();
   setInterval(tick, 30000);
+  window.addEventListener("storage", (e) => { if (e.key === store.key && e.newValue) syncTabs(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+}
+
+// Another open tab saved something: pick it up, and redraw only if it changed the file on show.
+function syncTabs() {
+  const snapshot = () => JSON.stringify(currentPuzzle().progress);
+  const before = snapshot();
+  store.sync();
+  if (snapshot() !== before) render();
 }
 
 function poolFor(mode) {
@@ -159,7 +182,7 @@ function checkEdition() {
   const lost = Object.values(store.data.progress || {}).some((m) => Object.keys(m).length);
   store.data.progress = {};
   store.data.edition = edition;
-  store.save();
+  store.write();
   return lost;
 }
 
@@ -287,8 +310,9 @@ function submitGuess(cape) {
   const { progress, answer, mode } = puzzle;
   if (progress.done || !cape) return;
   if (progress.g.includes(cape.id)) {
-    state.error = `${cape.name} is already ruled out.`;
+    state.error = `You've already guessed ${cape.name}.`;
     render();
+    announce(state.error);
     return;
   }
   state.error = "";
@@ -308,6 +332,7 @@ function submitGuess(cape) {
   }
   puzzle.save();
   render();
+  if (progress.done) focusReport();
   // On a phone the newest row can land below the screen (or under the keyboard): bring it up.
   if (NARROW.matches && mode === "lineup" && !progress.done) {
     const motion = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
@@ -329,6 +354,12 @@ function revealAnswer() {
   trackFinish(puzzle, game.config.edition || 1);
   puzzle.save();
   render();
+  focusReport();
+}
+
+// The guess box is gone once a file closes, so keyboard and screen reader users continue from the result.
+function focusReport() {
+  $("#report-name")?.focus({ preventScroll: true });
 }
 
 function revealControl(puzzle) {
@@ -459,7 +490,7 @@ function render() {
 // and End move between tabs) and Back / Next buttons. Ids: #<name>-tab-N, #<name>-page-N,
 // #<name>-prev, #<name>-next, #<name>-count, #dialog-<name>.
 
-const PAGERS = { help: { pages: 6, page: 1 }, db: { pages: 4, page: 1 }, stats: { pages: 2, page: 1 } };
+const PAGERS = { help: { pages: 6, page: 1 }, db: { pages: 4, page: 1 }, stats: { pages: 3, page: 1 } };
 
 function showPage(name, n, focusTab = false) {
   const pager = PAGERS[name];
@@ -711,7 +742,7 @@ function renderSubject(puzzle) {
 
 function redaction(chars, label) {
   const width = Math.max(4, Math.min(22, chars));
-  return h("span", { class: "redaction", style: `width:${width}ch`, role: "img", "aria-label": label });
+  return h("span", { class: "redaction", style: { width: `${width}ch` }, role: "img", "aria-label": label });
 }
 
 // The Power file's description of a cape, names blacked out.
@@ -778,7 +809,8 @@ function renderLineup(puzzle) {
   const { progress, answer } = puzzle;
   const rows = [...progress.g].reverse().map((id) => {
     const guess = byId.get(id);
-    if (!guess) return null;
+    // Guessed before the cape was renamed or removed in the spreadsheet: nothing left to compare.
+    if (!guess) return h("tr", { role: "row" }, h("td", { class: "who", role: "cell" }, "A cape no longer on file"));
     return h("tr", { role: "row" },
       h("td", { class: "who", role: "cell" }, guess.name,
         guess.group !== answer.group && otherCapeNames(guess).length
@@ -860,7 +892,7 @@ function ruledOut(puzzle) {
   const wrong = puzzle.progress.g.filter((id) => !sameCape(byId.get(id), puzzle.answer));
   if (!wrong.length) return null;
   return h("div", { class: "ruled-out" }, "Ruled out: ",
-    h("ol", {}, wrong.map((id) => h("li", {}, h("s", {}, byId.get(id)?.name || id)))));
+    h("ol", {}, wrong.map((id) => h("li", {}, h("s", {}, byId.get(id)?.name || "a cape no longer on file")))));
 }
 
 function guessForm(puzzle) {
@@ -868,10 +900,16 @@ function guessForm(puzzle) {
   const input = h("input", {
     id: "guess-input", type: "text", autocomplete: "off", spellcheck: "false",
     role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": "guess-options",
+    "aria-describedby": "guess-error",
     placeholder: "Start typing a cape name",
   });
   const list = h("ul", { id: "guess-options", class: "listbox", role: "listbox", hidden: true, "aria-label": "Matching capes" });
-  const error = h("p", { class: "form-error", id: "guess-error", role: "alert" }, state.error);
+  const error = h("p", { class: "form-error", id: "guess-error", role: "status" }, state.error);
+  const setError = (text) => {
+    if (error.textContent !== text) error.textContent = text;
+    if (text) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+  };
+  if (state.error) input.setAttribute("aria-invalid", "true");
   let options = [];
   let active = -1;
 
@@ -896,7 +934,11 @@ function guessForm(puzzle) {
   input.addEventListener("input", () => {
     options = suggestions(input.value, exclude);
     active = options.length ? 0 : -1;
-    error.textContent = "";
+    const typed = input.value.trim();
+    const known = !options.length && resolveTyped(typed);
+    setError(options.length || fold(typed).length < 2 ? ""
+      : known && exclude.has(known.id) ? `You've already guessed ${known.name}.`
+      : `No cape on file matches "${typed}".`);
     paint();
   });
   input.addEventListener("keydown", (e) => {
@@ -913,9 +955,9 @@ function guessForm(puzzle) {
       e.preventDefault();
       const cape = resolveTyped(input.value);
       if (cape) { submitGuess(cape); return; }
-      error.textContent = input.value.trim()
+      setError(input.value.trim()
         ? `There's no cape called "${input.value.trim()}" on file. Pick a name from the list.`
-        : "Type a cape's name, then pick it from the list.";
+        : "Type a cape's name, then pick it from the list.");
     },
   },
     h("label", { for: "guess-input" }, "Who is the subject?"),
@@ -953,18 +995,19 @@ function renderReport(puzzle) {
 
   const wiki = `https://worm.fandom.com/wiki/Special:Search?query=${encodeURIComponent(answer.name)}`;
   const toast = h("span", { class: "toast", role: "status" });
+  const tomorrow = puzzle.kind === "today" ? " Better luck tomorrow." : "";
   const result = progress.won
     ? `You identified the subject in ${progress.g.length} ${progress.g.length === 1 ? "guess" : "guesses"}.`
     : progress.revealed
-      ? `Answer revealed after ${progress.g.length} ${progress.g.length === 1 ? "guess" : "guesses"}. Better luck tomorrow.`
-      : "The file stays open. Better luck tomorrow.";
+      ? `Answer revealed after ${progress.g.length} ${progress.g.length === 1 ? "guess" : "guesses"}.${tomorrow}`
+      : `Out of guesses.${tomorrow}`;
   const next = puzzle.kind === "practice"
     ? h("button", { type: "button", class: "button button-primary", onclick: newPractice }, "Open another practice file")
     : h("button", { type: "button", class: "button button-primary", onclick: () => share(puzzle, toast) }, "Share result");
 
   return h("article", { class: "report", "aria-labelledby": "report-name" },
     h("p", { class: "aka" }, result),
-    h("h2", { id: "report-name" }, answer.name),
+    h("h2", { id: "report-name", tabindex: "-1" }, answer.name),
     aka.length ? h("p", { class: "aka" }, "Also known as ", aka.join(", ")) : null,
     h("dl", { class: "facts" }, facts.map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
     answer.description ? h("p", { class: "report-power" }, answer.description) : null,
@@ -972,6 +1015,10 @@ function renderReport(puzzle) {
       next,
       h("a", { class: "button", href: wiki, target: "_blank", rel: "noopener" }, "Look them up on the Worm Wiki"),
       toast),
+    puzzle.kind === "practice" ? null : h("label", { class: "share-option" },
+      h("input", { type: "checkbox", id: "share-blue-orange", checked: Boolean(store.data.blueOrange),
+        onchange: (e) => { store.data.blueOrange = e.target.checked; store.save(); } }),
+      "Share with blue and orange squares (easier to tell apart if you're colour-blind)"),
     agentsRecord(puzzle),
     puzzle.kind === "practice" ? null : h("p", { class: "next-file", id: "next-file" }, nextFileText()));
 }
@@ -983,10 +1030,10 @@ const RECORD_MIN_PLAYERS = 5;
 function agentsRecord(puzzle) {
   if (puzzle.mode !== "lineup" || puzzle.kind === "practice") return null;
   const box = h("section", { class: "agents-record", hidden: true, "aria-labelledby": "agents-record-title" });
-  lineupRecord(puzzle.number, game.config.edition || 1).then((r) => {
-    if (!r || r.finished < RECORD_MIN_PLAYERS || !box.isConnected) return;
+  lineupRecord(puzzle.number, game.config.edition || 1, RECORD_MIN_PLAYERS).then((r) => {
+    if (!r || !box.isConnected) return;
     const pct = Math.round((100 * Math.min(r.within8, r.finished)) / r.finished);
-    const avg = r.solved ? (r.totalGuesses / r.solved).toFixed(1) : null;
+    const avg = r.average ? r.average.toFixed(1) : null;
     box.replaceChildren(
       h("h3", { id: "agents-record-title" }, "How other agents did"),
       h("dl", { class: "record-stats" },
@@ -1000,7 +1047,7 @@ function agentsRecord(puzzle) {
 
 function nextFileText() {
   const ms = msUntilReset(game.config.resetOffsetMinutes);
-  return [ "Next file in ", h("strong", {}, formatCountdown(ms)), ". Missed a day? Open older files from the menu at the top of the sheet." ];
+  return [ "Next file in ", h("strong", {}, formatCountdown(ms)), ". Missed a day? Open it from the Archive." ];
 }
 
 // ---------------------------------------------------------------- sharing
@@ -1008,12 +1055,15 @@ function nextFileText() {
 function shareText(puzzle) {
   const { mode, progress, answer, number } = puzzle;
   const title = `Wormdle ${MODES[mode].tab} #${number}`;
+  const tiles = shareTiles();
   let grid;
   let score;
   if (mode === "lineup") {
     const n = `${progress.g.length} ${progress.g.length === 1 ? "guess" : "guesses"}`;
     score = progress.won ? n : progress.revealed ? `revealed after ${n} 🏳️` : "unsolved";
-    const rows = progress.g.map((id) => game.clues.map((c) => SHARE_TILE[compareField(c.field, byId.get(id), answer)]).join(""));
+    // a guess that has since been renamed or removed in the spreadsheet can't be compared: black squares
+    const rows = progress.g.map((id) => byId.get(id)).map((guess) =>
+      game.clues.map((c) => (guess ? tiles[compareField(c.field, guess, answer)] : "⬛")).join(""));
     // Games of more than 6 guesses keep the first 3 and last 3 rows (the run-up to the
     // answer, with its close tiles and the solving row); the middle is folded away.
     const HEAD = 3, TAIL = 3;
@@ -1025,7 +1075,7 @@ function shareText(puzzle) {
   } else {
     const limit = maxGuesses(mode);
     score = `${progress.won ? progress.g.length : "X"}/${limit}`;
-    grid = progress.g.map((id) => (sameCape(byId.get(id), answer) ? "🟩" : "🟥")).join("")
+    grid = progress.g.map((id) => (sameCape(byId.get(id), answer) ? tiles.match : tiles.miss)).join("")
       + "⬛".repeat(Math.max(0, limit - progress.g.length));
   }
   return `${title} ${score}\n${grid}\n${location.origin}${location.pathname}`;
@@ -1075,12 +1125,48 @@ function statsFor(mode) {
   return { played: days.length, wins: wins.length, current, max, dist, todays: results[today] };
 }
 
-// Stats is a paged window like How to play: page 1 Lineup, page 2 Power file.
+// Stats is a paged window like How to play: page 1 Lineup, page 2 Power file, page 3 Backup.
 const STATS_PAGES = ["lineup", "power"];
 
 function openStats() {
   STATS_PAGES.forEach((mode, i) => renderStats(mode, $(`#stats-page-${i + 1}`)));
+  $("#backup-status").textContent = "";
   showPage("stats", STATS_PAGES.indexOf(state.mode) + 1);
+}
+
+// Results live only in this browser. The backup code carries them to another one, or back again.
+function wireBackup() {
+  const box = $("#backup-code"), status = $("#backup-status");
+  $("#backup-copy").addEventListener("click", async () => {
+    const code = backupCode();
+    try {
+      await navigator.clipboard.writeText(code);
+      status.textContent = "Backup code copied. Paste it somewhere safe, such as a note to yourself.";
+    } catch {
+      box.value = code;
+      box.select();
+      status.textContent = "Couldn't copy automatically. The code is selected in the box above, ready to copy.";
+    }
+  });
+  $("#backup-restore").addEventListener("click", () => {
+    const backup = readBackup(box.value);
+    if (!backup) {
+      status.textContent = box.value.trim() ? "That isn't a complete Wormdle backup code. Copy the whole code and try again."
+        : "Paste your backup code into the box first.";
+      return;
+    }
+    if (backup.edition !== (game.config.edition || 1)) {
+      status.textContent = "That code is from before every answer was drawn again, so its results no longer apply.";
+      return;
+    }
+    for (const c of CORRECTIONS) if (!backup.corrections.includes(c.id)) delete backup.progress[c.mode][c.number];
+    const files = Object.values(backup.progress).flatMap((m) => Object.values(m)).filter((p) => p.done).length;
+    store.add(backup);
+    render();
+    STATS_PAGES.forEach((mode, i) => renderStats(mode, $(`#stats-page-${i + 1}`)));
+    box.value = "";
+    status.textContent = `Restored. The code held ${files} finished ${files === 1 ? "file" : "files"}, and nothing already here was removed.`;
+  });
 }
 
 function renderStats(mode, body) {
@@ -1105,7 +1191,7 @@ function renderStats(mode, body) {
             h("span", {}, i + 1),
             h("span", {
               class: "bar" + (todayGuesses === i + 1 ? " is-today" : ""),
-              style: `width:${Math.max(8, (count / peak) * 100)}%`,
+              style: { width: `${Math.max(8, (count / peak) * 100)}%` },
               title: `${count} solved in ${i + 1}`,
             }, count));
         })),
@@ -1138,6 +1224,7 @@ function wireChrome() {
     openDialog($(`#dialog-${which}`));
   }));
   setupHelpPages();
+  wireBackup();
   window.addEventListener("hashchange", () => {
     const mode = location.hash.replace("#", "");
     if (MODES[mode] && mode !== state.mode) switchMode(mode);
@@ -1216,7 +1303,7 @@ function applyCorrections() {
     // only worth a pop-up if they played it, or the file is still current for them
     if (cleared || today <= c.until) result = { cleared, correction: c };
   }
-  store.save();
+  store.write();
   return result;
 }
 
@@ -1314,6 +1401,7 @@ function toggleDetail(button, clue) {
     h("strong", {}, clue.label), " ", detailText(clue.field));
   sheet.append(pop);
   button.setAttribute("aria-expanded", "true");
+  announce(`${clue.label}. ${detailText(clue.field)}`);   // the note sits outside the reading order
   const s = sheet.getBoundingClientRect(), b = button.getBoundingClientRect();
   const width = Math.min(280, s.width - 24);
   const left = Math.max(12, Math.min(b.left - s.left, s.width - width - 12));

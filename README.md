@@ -121,6 +121,7 @@ site/                           the static website that gets published
   assets/                       art, favicon, social preview image
   fonts/                        Big Shoulders Display and Courier Prime (SIL Open Font License)
 tests/                          checks for the data pipeline
+scripts/stamp_assets.py         version codes on script and style links (deploy only)
 .github/workflows/deploy.yml    build and publish on every push
 HOSTING_NOTES.md                GitHub Pages and wormdle.me domain setup
 ```

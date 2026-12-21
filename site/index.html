@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- What this page may load and contact. Adding an outside script, image or service means adding it here too. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://gc.zgo.at; style-src 'self'; img-src 'self' https://ronindune.goatcounter.com; font-src 'self'; connect-src 'self' https://ronindune.goatcounter.com; manifest-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wormdle</title>
 <meta name="description" content="A daily guessing game for Worm and Ward. Your dossier for today is attached.">
@@ -10,7 +12,7 @@
 <meta property="og:description" content="A daily guessing game for Worm and Ward. Your dossier for today is attached.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Wormdle">
-<meta property="og:image" content="https://www.wormdle.me/assets/og-image.png?v=4">
+<meta property="og:image" content="https://www.wormdle.me/assets/og-image.png?v=5">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,14 +22,17 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Wormdle">
 <meta name="twitter:description" content="A daily guessing game for Worm and Ward. Your dossier for today is attached.">
-<meta name="twitter:image" content="https://www.wormdle.me/assets/og-image.png?v=4">
+<meta name="twitter:image" content="https://www.wormdle.me/assets/og-image.png?v=5">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="site.webmanifest">
 <link rel="preload" href="fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/big-shoulders-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script type="module" src="js/app.js"></script>
 <!-- Anonymous, cookieless visit counts (GoatCounter). Game events: see js/analytics.js. -->
-<script data-goatcounter="https://ronindune.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://ronindune.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js"
+  crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
 </head>
 <body>
 <div class="scene" aria-hidden="true"></div>
@@ -50,6 +55,7 @@
     </div>
     <section class="sheet" id="sheet" role="tabpanel" aria-live="off">
       <p class="loading">Pulling the file…</p>
+      <noscript><p>Wormdle needs JavaScript. Turn it on for this site, then reload the page.</p></noscript>
     </section>
   </div>
   <div id="after" class="after"></div>
@@ -124,7 +130,7 @@
     <ul>
       <li>Names, cape names and civilian names all count. Skitter, Weaver and Taylor Hebert are the same answer.</li>
       <li>A cape who became a Titan counts as Dead. Their Titan form is a separate cape with its own file.</li>
-      <li>New files arrive at <span id="help-reset">midnight CET</span>. Missed one? Open it from the Archive. Want more? Press Practice for a random cape; practice files don't count in your stats.</li>
+      <li>New files arrive at <span id="help-reset">midnight, your local time</span>. Missed one? Open it from the Archive. Want more? Press Practice for a random cape; practice files don't count in your stats.</li>
       <li>Wormdle is in beta: <span id="help-beta">not every cape's file is finished yet</span>. Unfinished capes can still be guessed, but some details show as "Not on file".</li>
       <li>Found a bug, a wrong detail, or have a suggestion? Email <a href="mailto:contact@raunaksarbajna.com?subject=Wormdle%20feedback">contact@raunaksarbajna.com</a>.</li>
     </ul>
@@ -178,14 +184,24 @@
   <div class="help-tabs" role="tablist" aria-label="Which file">
     <button type="button" role="tab" class="help-tab-main" id="stats-tab-1" aria-controls="stats-page-1">Lineup</button>
     <button type="button" role="tab" class="help-tab-main" id="stats-tab-2" aria-controls="stats-page-2">Power file</button>
+    <button type="button" role="tab" class="help-tab-sub" id="stats-tab-3" aria-controls="stats-page-3">Backup</button>
   </div>
   <div class="help-pages">
   <section class="help-page" role="tabpanel" id="stats-page-1" aria-labelledby="stats-tab-1" tabindex="0"></section>
   <section class="help-page" role="tabpanel" id="stats-page-2" aria-labelledby="stats-tab-2" tabindex="0" hidden></section>
+  <section class="help-page backup" role="tabpanel" id="stats-page-3" aria-labelledby="stats-tab-3" tabindex="0" hidden>
+    <h3>Backup</h3>
+    <p>Your record is saved only in this browser. Copy a backup code to keep it safe or to carry on in another browser.</p>
+    <p><button type="button" class="button button-small" id="backup-copy">Copy backup code</button></p>
+    <label for="backup-code">Have a code? Paste it here. It adds to the record in this browser.</label>
+    <textarea id="backup-code" rows="3" spellcheck="false" autocomplete="off"></textarea>
+    <p><button type="button" class="button button-small" id="backup-restore">Restore</button></p>
+    <p class="backup-status" id="backup-status" role="status"></p>
+  </section>
   </div>
   <div class="help-nav">
     <button type="button" class="button button-small" id="stats-prev">◂ Back</button>
-    <span class="help-count" id="stats-count" aria-live="polite">Page 1 of 2</span>
+    <span class="help-count" id="stats-count" aria-live="polite">Page 1 of 3</span>
     <button type="button" class="button button-small button-primary" id="stats-next" autofocus>Next ▸</button>
   </div>
 </dialog>

@@ -22,37 +22,55 @@
 const SITE = "https://ronindune.goatcounter.com";
 const SUM_BITS = 7;            // guess counts up to 127 add up exactly
 
-const pending = [];
-let flushing = false;
+// GoatCounter accepts at most 4 events a second from one visitor and silently drops the rest, and
+// a solved Lineup sends up to 11. So events wait in a line and leave one at a time. The line is
+// saved, so events still waiting when the page closes go out on the next visit.
+const SEND_EVERY = 400;        // ms
+const GIVE_UP_AFTER = 25;      // turns without GoatCounter's script (ad blockers): drop the line
+const QUEUE_KEY = "wormdle:events";
+const QUEUE_MAX = 100;
+
+let unsaved = [];              // used only where storage is blocked
+let timer = null;
+let waited = 0;
+
+function readQueue() {
+  try {
+    const list = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
+    return Array.isArray(list) ? list.filter((x) => typeof x === "string") : [];
+  } catch { return unsaved; }
+}
+function writeQueue(list) {
+  unsaved = list;
+  try {
+    if (list.length) localStorage.setItem(QUEUE_KEY, JSON.stringify(list));
+    else localStorage.removeItem(QUEUE_KEY);
+  } catch { /* storage blocked: the line lives in memory */ }
+}
 
 function send(path) {
-  const gc = window.goatcounter;
-  if (gc && typeof gc.count === "function") {
-    try { gc.count({ path, title: path, event: true }); } catch { /* never let counting break the game */ }
-    return;
-  }
-  // count.js loads asynchronously (and ad blockers may stop it): retry for a while, then drop.
-  pending.push({ path, tries: 0 });
-  if (!flushing) flush();
+  writeQueue([...readQueue(), path].slice(-QUEUE_MAX));
+  start();
 }
 
-function flush() {
-  flushing = true;
-  setTimeout(() => {
-    const gc = window.goatcounter;
-    for (let i = pending.length - 1; i >= 0; i--) {
-      const item = pending[i];
-      if (gc && typeof gc.count === "function") {
-        try { gc.count({ path: item.path, title: item.path, event: true }); } catch {}
-        pending.splice(i, 1);
-      } else if (++item.tries > 20) {
-        pending.splice(i, 1);
-      }
-    }
-    flushing = false;
-    if (pending.length) flush();
-  }, 500);
+function start() { if (!timer) timer = setInterval(sendNext, SEND_EVERY); }
+function stop() { clearInterval(timer); timer = null; waited = 0; }
+
+function sendNext() {
+  const queue = readQueue();
+  if (!queue.length) { stop(); return; }
+  const gc = window.goatcounter;
+  if (!gc || typeof gc.count !== "function") {
+    if (++waited > GIVE_UP_AFTER) { writeQueue([]); stop(); }
+    return;
+  }
+  const path = queue.shift();
+  writeQueue(queue);           // taken off first, so it can never be sent twice
+  try { gc.count({ path, title: path, event: true }); } catch { /* never let counting break the game */ }
 }
+
+/** Call once at startup: sends anything left over from the last visit. */
+export function resumeEvents() { if (readQueue().length) start(); }
 
 function prefix(mode, number, edition) {
   // Schedule edition 2 is the one that was live when tracking started; later re-draws
@@ -103,23 +121,38 @@ async function readCount(path) {
   return Number(String(body.count ?? "0").replace(/\D/g, "")) || 0;   // "1,234" -> 1234
 }
 
-/** How every agent did on a daily Lineup file. Resolves to null if the numbers can't be read. */
-export function lineupRecord(number, edition) {
+// Up to this file, events were sent all at once and GoatCounter dropped the later ones, so the
+// "sum" events are far too low. Those files are worked out from "solved-in-N" instead, which was
+// sent early enough to survive. (No solver of those files needed more than about 25 guesses.)
+const LAST_FILE_WITHOUT_SUMS = 66;
+const MAX_LISTED = 30;
+
+async function fromSums(p) {
+  const bits = Array.from({ length: SUM_BITS }, (_, b) => 1 << b);
+  const [solved, within8, ...sums] = await Promise.all(
+    [`${p}-solved`, `${p}-within-8`, ...bits.map((v) => `${p}-sum-${v}`)].map(readCount));
+  return { within8, average: solved ? sums.reduce((acc, c, i) => acc + c * bits[i], 0) / solved : null };
+}
+
+async function fromGuessCounts(p) {
+  const counts = await Promise.all(Array.from({ length: MAX_LISTED }, (_, i) => readCount(`${p}-solved-in-${i + 1}`)));
+  const solved = counts.reduce((a, c) => a + c, 0);
+  return {
+    within8: counts.slice(0, 8).reduce((a, c) => a + c, 0),
+    average: solved ? counts.reduce((a, c, i) => a + c * (i + 1), 0) / solved : null,
+  };
+}
+
+/** How every agent did on a Lineup file: { finished, within8, average }. Resolves to null if the
+ *  numbers can't be read or fewer than minPlayers have finished. */
+export function lineupRecord(number, edition, minPlayers) {
   const key = `${number}:${edition}`;
   if (!cache.has(key)) {
     const p = prefix("lineup", number, edition);
-    const bits = Array.from({ length: SUM_BITS }, (_, b) => 1 << b);
-    cache.set(key, Promise.all([
-      readCount(`${p}-finished`),
-      readCount(`${p}-solved`),
-      readCount(`${p}-within-8`),
-      ...bits.map((v) => readCount(`${p}-sum-${v}`)),
-    ]).then(([finished, solved, within8, ...sums]) => ({
-      finished,
-      solved,
-      within8,
-      totalGuesses: sums.reduce((acc, c, i) => acc + c * bits[i], 0),
-    })).catch(() => null));
+    cache.set(key, readCount(`${p}-finished`).then(async (finished) => {
+      if (finished < minPlayers) return null;
+      return { finished, ...await (number <= LAST_FILE_WITHOUT_SUMS ? fromGuessCounts(p) : fromSums(p)) };
+    }).catch(() => null));
   }
   return cache.get(key);
 }
