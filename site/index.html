@@ -10,22 +10,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wormdle</title>
 <meta name="description" content="A daily guessing game for Worm and Ward. Your dossier for today is attached.">
-<meta name="theme-color" content="#0f2233">
+<meta name="theme-color" content="#2b0a22">
 <meta property="og:title" content="Wormdle">
 <meta property="og:description" content="A daily guessing game for Worm and Ward. Your dossier for today is attached.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Wormdle">
-<meta property="og:image" content="https://www.wormdle.me/assets/og-image.png?v=5">
-<meta property="og:image:type" content="image/png">
+<meta property="og:image" content="https://www.wormdle.me/assets/og-image.jpg?v=6">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Wormdle: an identification lineup comparing guessed capes with a hidden subject, on a riverfront at night">
+<meta property="og:image:alt" content="Wormdle: Who's that cape? A silhouette of Weaver in front of a starburst, over a city at sunset. Art by ishdaj.">
 <meta property="og:url" content="https://www.wormdle.me/">
 <link rel="canonical" href="https://www.wormdle.me/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Wormdle">
 <meta name="twitter:description" content="A daily guessing game for Worm and Ward. Your dossier for today is attached.">
-<meta name="twitter:image" content="https://www.wormdle.me/assets/og-image.png?v=5">
+<meta name="twitter:image" content="https://www.wormdle.me/assets/og-image.jpg?v=6">
+<meta name="twitter:image:alt" content="Wormdle: Who's that cape? A silhouette of Weaver in front of a starburst, over a city at sunset. Art by ishdaj.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="manifest" href="site.webmanifest">
@@ -55,7 +56,7 @@
   <!-- Art by ishdaj (https://ishdaj.carrd.co/). app.js picks the day's cape. -->
   <figure class="cape-art" id="cape-art">
     <picture><source id="cape-figure" media="(min-width: 73.75em)"><img id="cape-banner" alt=""></picture>
-    <figcaption><span id="cape-name"></span>drawn by <a href="https://ishdaj.carrd.co/">ishdaj</a></figcaption>
+    <figcaption><span id="cape-name"></span> by <a href="https://ishdaj.carrd.co/">ishdaj</a></figcaption>
   </figure>
 
   <div class="folder">
@@ -80,7 +81,7 @@
      (<a href="https://ishdaj.tumblr.com/">Tumblr</a>), who I commissioned for Wormdle.
      If you share it anywhere, please credit ishdaj!</p>
   <p class="contact">Found a bug, spotted a wrong detail, or have a suggestion? Email <a href="mailto:contact@raunaksarbajna.com?subject=Wormdle%20feedback">contact@raunaksarbajna.com</a>.</p>
-  <p class="privacy">Wormdle counts visits and results anonymously with <a href="https://www.goatcounter.com/">GoatCounter</a>: no cookies, nothing that identifies you.</p>
+  <p class="privacy">In-game anonymous stats collected using <a href="https://www.goatcounter.com/">GoatCounter</a>. We don't need cookies.</p>
   <p id="data-stamp" class="data-stamp"></p>
 </footer>
 
@@ -101,31 +102,31 @@
   <div class="help-pages">
   <section class="help-page" role="tabpanel" id="help-page-1" aria-labelledby="help-tab-1" tabindex="0">
     <h3>Lineup</h3>
-    <p>Every day there's a new cape to identify, in two files. In the Lineup, guess any cape: it's compared with the target on seven details. Guess as many times as you need.</p>
+    <p>There are two files every day, the Lineup and the Power file, each with a different cape to identify. In the Lineup you guess any cape, and the game compares it with the answer on seven details. You can guess as many times as you need.</p>
     <ul class="help-keys">
-      <li><span class="key key-match" aria-hidden="true">✓</span> Green: matches.</li>
-      <li><span class="key key-near" aria-hidden="true">≈</span> Amber: close. They share a power class, or first appear within 2 arcs of each other.</li>
-      <li><span class="key key-miss" aria-hidden="true">✗</span> Red: no match.</li>
-      <li><span class="key key-arrow" aria-hidden="true">▲▼</span> On First appearance: the target first appears later (▲) or earlier (▼).</li>
+      <li><span class="key key-match" aria-hidden="true">✓</span> Green means the detail matches.</li>
+      <li><span class="key key-near" aria-hidden="true">≈</span> Amber means it's close: they share a power class, or first appear within 2 arcs of each other.</li>
+      <li><span class="key key-miss" aria-hidden="true">✗</span> Red means it doesn't match.</li>
+      <li><span class="key key-arrow" aria-hidden="true">▲▼</span> Under First appearance, the arrow shows whether the answer first appears later (▲) or earlier (▼) than your guess.</li>
     </ul>
-    <p>Tap any column heading to see what it means and the values it can take.</p>
+    <p>Tap a column heading to see what it means and what values it can have.</p>
   </section>
 
   <section class="help-page" role="tabpanel" id="help-page-2" aria-labelledby="help-tab-2" tabindex="0" hidden>
     <h3>Lineup hints</h3>
     <ul>
-      <li>After 2 wrong guesses: which story introduced the cape (<cite>Worm</cite>, <cite>PRT Quest</cite>, <cite>Glow-worm</cite>, <cite>Ward</cite> or <cite>PHO Sunday</cite>).</li>
-      <li>After 4: whether they're a cluster cape.</li>
-      <li>After 6 guesses, if you like: the cape's power description, names blacked out. It's optional and doesn't change your score or shared result.</li>
-      <li>After 8: you can reveal the answer, though the file then counts as unsolved.</li>
+      <li>After 2 wrong guesses, you see which story introduced the cape: <cite>Worm</cite>, <cite>PRT Quest</cite>, <cite>Glow-worm</cite>, <cite>Ward</cite> or <cite>PHO Sunday</cite>.</li>
+      <li>After 4 wrong guesses, you see whether they're a cluster cape.</li>
+      <li>After 6 guesses, you can choose to read their power description, with the names blacked out. Reading it doesn't change your score or your shared result.</li>
+      <li>After 8 guesses, you can reveal the answer, but the file then counts as unsolved.</li>
     </ul>
-    <p>First appearance counts through the stories in that order. <cite>PRT Quest</cite> and <cite>PHO Sunday</cite> each count as a single step.</p>
+    <p>First appearance runs through the stories in the order listed above, with <cite>PRT Quest</cite> and <cite>PHO Sunday</cite> counting as a single step each.</p>
   </section>
 
   <section class="help-page" role="tabpanel" id="help-page-3" aria-labelledby="help-tab-3" tabindex="0" hidden>
     <h3>Power file</h3>
-    <p>Read a description of the cape's power with their names blacked out. You have <span id="help-guesses">7</span> guesses.</p>
-    <p>Wrong guesses open extra notes about the cape. The power class note lists any secondary classes too.</p>
+    <p>You read a description of a cape's power, with their names blacked out, and get <span id="help-guesses">7</span> guesses to work out who it is.</p>
+    <p>Wrong guesses open notes about the cape. You see their power class after 2 wrong guesses (along with any secondary classes), their disposition after 4, and their team after 6.</p>
   </section>
 
   <section class="help-page" role="tabpanel" id="help-page-4" aria-labelledby="help-tab-4" tabindex="0" hidden>
@@ -141,12 +142,12 @@
   <section class="help-page" role="tabpanel" id="help-page-6" aria-labelledby="help-tab-6" tabindex="0" hidden>
     <h3>Names &amp; daily files</h3>
     <ul>
-      <li>Names, cape names and civilian names all count. Skitter, Weaver and Taylor Hebert are the same answer.</li>
-      <li>A cape who became a Titan counts as Dead. Their Titan form is a separate cape with its own file.</li>
-      <li>New files arrive at <span id="help-reset">midnight, your local time</span>. Missed one? Open it from the Archive. Want more? Press Practice for a random cape; practice files don't count in your stats.</li>
-      <li>The cape in the artwork changes daily. It's only there for show, and it's never one of that day's answers.</li>
-      <li>Wormdle is in beta: <span id="help-beta">not every cape's file is finished yet</span>. Unfinished capes can still be guessed, but some details show as "Not on file".</li>
-      <li>Found a bug, a wrong detail, or have a suggestion? Email <a href="mailto:contact@raunaksarbajna.com?subject=Wormdle%20feedback">contact@raunaksarbajna.com</a>.</li>
+      <li>You can guess by cape name or civilian name. Skitter, Weaver and Taylor Hebert all count as the same answer.</li>
+      <li>A cape who became a Titan counts as Dead, and their Titan form is a separate cape with its own file.</li>
+      <li>New files arrive at <span id="help-reset">midnight, your local time</span>. If you miss a day, you can open it from the Archive, and Practice gives you a random cape. Archive and practice files don't count in your stats.</li>
+      <li>The cape in the artwork changes every day and is only decoration. It's never one of that day's answers.</li>
+      <li>Wormdle is in beta, and <span id="help-beta">not every cape's file is finished yet</span>. You can still guess the unfinished ones, but some of their details show as "Not on file".</li>
+      <li>If you find a bug or a wrong detail, or have a suggestion, email <a href="mailto:contact@raunaksarbajna.com?subject=Wormdle%20feedback">contact@raunaksarbajna.com</a>.</li>
     </ul>
   </section>
 
@@ -207,7 +208,7 @@
     <h3>Backup</h3>
     <p>Your record is saved only in this browser. Copy a backup code to keep it safe or to carry on in another browser.</p>
     <p><button type="button" class="button button-small" id="backup-copy">Copy backup code</button></p>
-    <label for="backup-code">Have a code? Paste it here. It adds to the record in this browser.</label>
+    <label for="backup-code">To restore a backup, paste its code here. It's added to the record already in this browser.</label>
     <textarea id="backup-code" rows="3" spellcheck="false" autocomplete="off"></textarea>
     <p><button type="button" class="button button-small" id="backup-restore">Restore</button></p>
     <p class="backup-status" id="backup-status" role="status"></p>
@@ -220,12 +221,11 @@
   </div>
 </dialog>
 
-<dialog id="dialog-news" class="memo" closedby="any" aria-labelledby="news-title">
-  <form method="dialog" class="memo-close"><button aria-label="Close">Close</button></form>
-  <h2 id="news-title">You can now back up your record</h2>
-  <p>Your results and streaks are saved only in the browser you play in. If its data is cleared, they're gone.</p>
-  <p>To keep them safe, open <strong>Stats</strong>, then <strong>Backup</strong>, and copy your backup code. You can paste
-     the code into another browser or device to carry on there.</p>
+<dialog id="dialog-news" class="memo memo-art" closedby="any" aria-labelledby="news-title">
+  <img id="news-art" alt="" width="1200" height="600">
+  <h2 id="news-title">Art by ishdaj</h2>
+  <p>Thank you to ishdaj for her incredible art that you see in the background and lettering! Please check out
+     her work at <a href="https://www.tumblr.com/ishdaj" target="_blank" rel="noopener">https://www.tumblr.com/ishdaj</a>.</p>
   <form method="dialog" class="memo-actions">
     <button value="ok" class="button button-primary" autofocus>Got it</button>
   </form>
@@ -234,11 +234,10 @@
 <dialog id="dialog-corrected" class="memo" closedby="any" aria-labelledby="corrected-title">
   <form method="dialog" class="memo-close"><button aria-label="Close">Close</button></form>
   <h2 id="corrected-title">Power file #63 has been changed</h2>
-  <p>By mistake, the Power file for 19 December (#63) had the same cape as that day's Lineup. The two files are
-     meant to have different capes every day, and from now on they always will.</p>
-  <p>Power file #63 now has a different cape.</p>
-  <p id="corrected-cleared">You had already played the old one, so your result for it has been cleared. You can play
-     the new file now, from the Archive if the day has passed.</p>
+  <p>By mistake, the Power file for 19 December (#63) had the same cape as that day's Lineup, so it now has a
+     different one. The two files are meant to have different capes every day, and from now on they always will.</p>
+  <p id="corrected-cleared">You had already played the old file, so your result for it has been cleared. You can
+     play the new one from the Archive.</p>
   <form method="dialog" class="memo-actions">
     <button value="ok" class="button button-primary" autofocus>Got it</button>
   </form>
@@ -246,10 +245,10 @@
 
 <dialog id="dialog-refiled" class="memo" aria-labelledby="refiled-title">
   <h2 id="refiled-title">The files have been reorganised</h2>
-  <p>A big update to the cape files changed many details, so every daily answer, past ones included,
-     has been drawn again. Your earlier results were for answers that no longer exist, so they've been cleared
-     and your stats start fresh.</p>
-  <p>New files now arrive at midnight in your own time zone.</p>
+  <p>A big update to the cape files changed many details, so all the daily answers have been drawn again,
+     including past ones. Your earlier results were for the old answers, so they've been cleared and your
+     stats start again from zero.</p>
+  <p>New files arrive at midnight in your own time zone.</p>
   <form method="dialog" class="memo-actions">
     <button value="ok" class="button button-primary" autofocus>Understood</button>
   </form>
@@ -258,17 +257,15 @@
 <dialog id="dialog-welcome" class="memo memo-warning" aria-labelledby="welcome-title">
   <section id="welcome-beta">
     <h2 id="welcome-title">Wormdle is in beta</h2>
-    <p>The cape files are still being written. Right now <strong id="beta-ready">some</strong> of the
-       <span id="beta-total">capes</span> on record have complete files. Only those can be a day's answer,
-       and only those give reliable results when you guess them.</p>
-    <p>You can still guess any cape. If its file isn't finished, some of its details show as "Not on file",
-       so a guess may not compare the way you'd expect.</p>
+    <p>The cape files are still being written, and <strong id="beta-ready">some</strong> of the
+       <span id="beta-total">capes</span> on record are complete so far. Daily answers are only picked from those.</p>
+    <p>You can guess any cape, but if its file isn't finished, some of its details show as "Not on file" and
+       the comparison may be off.</p>
   </section>
   <section id="welcome-spoilers">
     <h3>Spoilers for all of Worm and Ward</h3>
-    <p>The answers come from both stories, start to finish. The clues include who ends up dead,
-       which side a cape ends up on, and secret identities. If you're still reading, you may want to
-       come back later.</p>
+    <p>The answers come from the whole of both stories, and the clues give away deaths, secret identities and
+       which side people end up on. If you're still reading either one, you may want to come back later.</p>
   </section>
   <form method="dialog" class="memo-actions">
     <button value="ok" class="button button-primary" id="welcome-ok" autofocus>Got it, let me play</button>

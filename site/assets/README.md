@@ -14,4 +14,4 @@ ishdaj keeps all rights: see [ART-NOTICE.md](../../ART-NOTICE.md) before copying
 To add a cape: put its two files here, then add a line to `ART` in `js/app.js` with where it stands in the
 1920 x 960 piece. The site shows one cape a day and never one that is an answer that day.
 
-`og-image.png` is the preview picture shown when the link is shared. It's 1200 x 630; replace it at the same size.
+`og-image.jpg` is the preview picture shown when the link is shared. It's 1200 x 630; replace it at the same size.

@@ -149,8 +149,8 @@ cite { font-style: italic; }
 @media (max-width: 560px) { .deco-web { left: -.2em; } .deco-spider { left: -.27em; } }
 .beta {
   position: absolute;
-  right: -.12em;
-  bottom: -.3em;
+  right: -2.1em;
+  bottom: -.62em;
   transform: rotate(-7deg);
   padding: .2em .5em .14em;
   background: var(--stamp-red);
@@ -593,6 +593,7 @@ dialog.memo:modal { overscroll-behavior: contain; }
 .memo h2 { font-family: var(--display); font-weight: 800; font-size: var(--s3); line-height: 1; margin: 0 0 12px; padding-right: 64px; }
 .memo h3 { font-family: var(--display); font-weight: 800; font-size: var(--s1); margin: 18px 0 4px; }
 .memo p, .memo li { max-width: 62ch; }
+.memo a { color: #7d1f1b; } .memo a:hover { color: var(--ink); }   /* the page's pale link colour is for dark backgrounds */
 .memo ul { padding-left: 1.2em; }
 .memo-help .help-intro { margin: 2px 0 12px; }
 .help-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--ink); margin-bottom: 14px; }
@@ -667,6 +668,11 @@ dialog.memo:modal { overscroll-behavior: contain; }
 @media (max-width: 560px) { .detail-values div { grid-template-columns: 1fr; gap: 0; } }
 .memo-close { position: absolute; top: 14px; right: 14px; margin: 0; }
 .memo-close button { background: none; border: 1px solid var(--ink); border-radius: 2px; padding: 3px 8px; cursor: pointer; font-size: var(--s-1); }
+/* the thank-you to ishdaj: her finished piece runs edge to edge across the top */
+.memo-art { overflow-x: hidden; }
+.memo-art img { display: block; width: calc(100% + 52px); max-width: none; height: auto; margin: -26px -26px 18px; aspect-ratio: 2 / 1; }
+.memo-art h2 { padding-right: 0; }
+.memo-art a { overflow-wrap: anywhere; }
 .memo-actions { margin: 18px 0 0; }
 .memo-warning { border-top: 10px solid var(--redact); }
 

@@ -122,24 +122,24 @@ async function load() {
   wireChrome();
   render();
   const returning = Boolean(store.data.spoilersOk || store.data.betaNoticeSeen);
-  if (maybeWelcome()) markNewsSeen();          // new players learn the current rules from the welcome + How to play
-  else {
-    // returning players: one pop-up after another, each only when it applies
-    const queue = [];
-    if (refiled) queue.push(() => $("#dialog-refiled"));
-    queue.push(() => newsDialog(returning));
-    if (returning && corrected) queue.push(() => correctionDialog(corrected));
-    const next = () => {
-      while (queue.length) {
-        const d = queue.shift()();
-        if (!d) continue;
-        d.addEventListener("close", next, { once: true });
-        openDialog(d);
-        return;
-      }
-    };
-    next();
-  }
+  // one pop-up after another, each only when it applies to this player
+  const queue = [welcomeDialog];
+  if (refiled) queue.push(() => $("#dialog-refiled"));
+  queue.push(newsDialog);
+  if (returning && corrected) queue.push(() => correctionDialog(corrected));
+  let shown = false;
+  const next = () => {
+    while (queue.length) {
+      const d = queue.shift()();
+      if (!d) continue;
+      d.addEventListener("close", next, { once: true });
+      shown = true;
+      openDialog(d);
+      return;
+    }
+    if (shown) $("#guess-input")?.focus({ preventScroll: true });
+  };
+  next();
   resumeEvents();
   setInterval(tick, 30000);
   window.addEventListener("storage", (e) => { if (e.key === store.key && e.newValue) syncTabs(); });
@@ -857,7 +857,7 @@ function renderLineup(puzzle) {
           game.clues.some((c) => c.field === "arc") ? h("span", { class: "k-arrow" }, "▲ ▼ subject first appears later / earlier") : null,
           h("span", { class: "k-miss" }, "✗ no match"),
           h("span", { class: "k-arrow k-tip" }, "Tap a heading to see its possible values")))
-    : h("p", { class: "ruled-out" }, "Name any cape to put them in the lineup and compare them with the subject.");
+    : h("p", { class: "ruled-out" }, "Name any cape to compare them with the subject.");
   const misses = progress.g.length - (progress.won ? 1 : 0);
   const notes = notesList(LINEUP_HINTS, misses, progress.done, (hint) => hint.value(answer), (hint) => hint.label);
   notes.append(powerNote(puzzle));
@@ -1167,7 +1167,7 @@ function wireBackup() {
       return;
     }
     if (backup.edition !== (game.config.edition || 1)) {
-      status.textContent = "That code is from before every answer was drawn again, so its results no longer apply.";
+      status.textContent = "That code is from before all the answers were drawn again, so its results no longer apply.";
       return;
     }
     for (const c of CORRECTIONS) if (!backup.corrections.includes(c.id)) delete backup.progress[c.mode][c.number];
@@ -1176,7 +1176,7 @@ function wireBackup() {
     render();
     STATS_PAGES.forEach((mode, i) => renderStats(mode, $(`#stats-page-${i + 1}`)));
     box.value = "";
-    status.textContent = `Restored. The code held ${files} finished ${files === 1 ? "file" : "files"}, and nothing already here was removed.`;
+    status.textContent = `Done. Your code had ${files} finished ${files === 1 ? "file" : "files"}, and they've been added to the record here.`;
   });
 }
 
@@ -1277,7 +1277,7 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
 // Players who accepted spoilers before the beta notice existed see the beta part once on its own.
 // "What's new" pop-up: shown once to returning players for each NEWS_ID.
 // For the next round of changes, rewrite #dialog-news in index.html and bump NEWS_ID.
-const NEWS_ID = "2026-12-21";
+const NEWS_ID = "2026-12-30-art";
 
 function markNewsSeen() {
   if (store.data.newsSeen === NEWS_ID) return;
@@ -1285,13 +1285,16 @@ function markNewsSeen() {
   store.save();
 }
 
-// Returns the "What's new" dialog if this player should see it, or null.
-function newsDialog(returning) {
-  if (!returning || store.data.newsSeen === NEWS_ID) return null;
+// The current announcement, shown once to everyone (new players see it after the welcome), or null.
+// Right now it's the thank-you to ishdaj, with the finished piece for the day's cape.
+function newsDialog() {
+  if (store.data.newsSeen === NEWS_ID) return null;
   markNewsSeen();
-  const dialog = $("#dialog-news");
-  dialog.addEventListener("close", () => $("#guess-input")?.focus({ preventScroll: true }), { once: true });
-  return dialog;
+  const art = artFor(today);
+  const img = $("#news-art");
+  img.src = `assets/art/${art.file}-banner.webp`;
+  img.alt = `Who's that cape? ${art.name} in front of a starburst, over a city at sunset`;
+  return $("#dialog-news");
 }
 
 // Fixes to a daily file that players may already have played. Each one clears that file's saved
@@ -1324,10 +1327,11 @@ function correctionDialog({ cleared }) {
   return dialog;
 }
 
-function maybeWelcome() {
+// New players: beta notice and spoiler warning. Null once both have been seen.
+function welcomeDialog() {
   const needSpoilers = !store.data.spoilersOk;
   const needBeta = !store.data.betaNoticeSeen;
-  if (!needSpoilers && !needBeta) return false;
+  if (!needSpoilers && !needBeta) return null;
   $("#welcome-beta").hidden = !needBeta;
   $("#welcome-spoilers").hidden = !needSpoilers;
   $("#welcome-ok").textContent = needSpoilers ? "I've read them, let me play" : "Got it, let me play";
@@ -1337,26 +1341,24 @@ function maybeWelcome() {
     store.data.spoilersOk = true;
     store.data.betaNoticeSeen = true;
     store.save();
-    $("#guess-input")?.focus({ preventScroll: true });
   }, { once: true });
-  openDialog(dialog);
-  return true;
+  return dialog;
 }
 
 // How to play: every value each Lineup detail can take, read from the current data so the
 // list stays right as the spreadsheet changes. Unusual values get a short explanation.
 const VALUE_NOTES = {
-  status: { Unknown: "fate never confirmed by the end of Ward", Dead: "includes capes who became Titans" },
-  disposition: { Rogue: "neither hero nor villain", Unknown: "side never made clear", "Non-cape": "no powers; never an answer" },
-  type: { "Case 53": "Cauldron-made capes with altered bodies and lost memories", "Other (Entity/AI)": "Entities, shards and AIs", Shade: "ghosts of dead capes collected by Glaistig Uaine; they count as Alive", Titan: "a Titan, filed separately from the cape it used to be" },
-  team: { "No team": "not on a team at the end" },
+  status: { Unknown: "their fate isn't confirmed by the end of Ward", Dead: "this includes capes who became Titans" },
+  disposition: { Rogue: "neither hero nor villain", Unknown: "their side is never made clear", "Non-cape": "no powers, and never an answer" },
+  type: { "Case 53": "Cauldron-made capes with altered bodies and lost memories", "Other (Entity/AI)": "Entities, shards and AIs", Shade: "Glaistig Uaine's ghosts of dead capes, which count as Alive", Titan: "filed separately from the cape they used to be" },
+  team: { "No team": "they weren't on one at the end" },
 };
 const DETAIL_INTROS = {
   disposition: "which side they ended up on",
   status: "where things stand at the end of Ward",
   team: "the last team they belonged to",
-  power: "their main class; amber if they share any class",
-  arc: "the arc where they first appear",
+  power: "their main power class, which turns amber if your guess and the answer share any class",
+  arc: "the arc where they first appear, in story order",
 };
 
 // One sentence explaining a Lineup detail and its possible values (How to play + column headings).
@@ -1370,12 +1372,14 @@ function detailText(field) {
       const teams = new Set(answers.map((c) => c.team).filter(Boolean));
       text = `${teams.size} teams, or "No team" (${VALUE_NOTES.team["No team"]})`;
     } else if (clue.field === "arc") {
-      text = "Worm Arc 1 to 30, PRT Quest, Glow-worm P.1 onwards, Ward Arc 1 onwards (with Eclipse between 7 and 8), then PHO Sunday";
+      text = "Worm Arcs 1 to 30, PRT Quest, Glow-worm P.1 onwards, Ward Arc 1 onwards (with Eclipse between 7 and 8), and PHO Sunday";
     } else {
       const counts = new Map();
       for (const c of answers) if (c[clue.field]) counts.set(c[clue.field], (counts.get(c[clue.field]) || 0) + 1);
       const values = [...counts.keys()].sort((a, b) => clue.field === "power" ? a.localeCompare(b) : counts.get(b) - counts.get(a));
-      text = values.map((v) => (VALUE_NOTES[clue.field]?.[v] ? `${v} (${VALUE_NOTES[clue.field][v]})` : v)).join(", ");
+      const note = (v) => VALUE_NOTES[clue.field]?.[v];
+      // "Other (Entity/AI)" already has brackets: the note takes their place
+      text = values.map((v) => (note(v) ? `${v.replace(/\s*\(.*\)$/, "")} (${note(v)})` : v)).join(", ");
     }
     return intro ? `${intro[0].toUpperCase()}${intro.slice(1)}: ${text}.` : `${text}.`;
   }
@@ -1426,7 +1430,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetai
 
 function fillHelp() {
   fillValues();
-  const ready = game.capes.filter((c) => (c.pool || []).includes("lineup")).length;
+  const ready = game.capes.filter((c) => c.complete).length;
   $("#beta-ready").textContent = `${ready}`;
   $("#beta-total").textContent = `${game.capes.length} capes`;
   $("#help-beta").textContent = `${ready} of ${game.capes.length} capes have complete files so far`;
@@ -1483,7 +1487,7 @@ function showArt() {
   const banner = $("#cape-banner");
   banner.src = `assets/art/${art.file}-banner.webp`;
   banner.alt = `Who's that cape? ${art.name}`;
-  $("#cape-name").textContent = `${art.name}, `;
+  $("#cape-name").textContent = art.name;
 }
 
 function announce(text) {
