@@ -801,13 +801,14 @@ dialog.memo:modal { overscroll-behavior: contain; }
   }
   body, .scene { background-color: #ff7a4d; }     /* if the scene is slow or missing, the logo stays readable */
   .scene { background-image: url(../assets/art/city.webp); background-position: left bottom; background-size: cover; background-repeat: no-repeat; }
-  .cape-art::before { content: ""; position: absolute; width: var(--burst); height: var(--burst);
+  .cape-art::before { content: ""; position: fixed; z-index: -1; width: var(--burst); height: var(--burst);
     left: calc(var(--cx) - var(--burst) / 2); bottom: calc(var(--cy) - var(--burst) / 2);
     background: url(../assets/art/starburst.webp) center / contain no-repeat; }
 
-  .cape-art { position: fixed; inset: 0; z-index: -1; max-width: none; margin: 0; }
+  /* only the pictures go behind the page: the label has to stay in front, or its link can't be clicked */
+  .cape-art { max-width: none; margin: 0; }
   .cape-art img {
-    position: absolute; aspect-ratio: auto; border-radius: 0;
+    position: fixed; z-index: -1; aspect-ratio: auto; border-radius: 0;
     width: calc(var(--w) * var(--unit)); height: calc(var(--h) * var(--unit));
     left: calc(var(--cx) + (var(--dx) - var(--w) / 2) * var(--unit));
     bottom: calc(var(--cy) - (var(--dy) + var(--h) / 2) * var(--unit));
