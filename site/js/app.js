@@ -653,7 +653,7 @@ function renderArchive(focusNumber) {
     cells.push(h("button", {
       type: "button", class: `day day-${result}${n === today ? " day-today" : ""}`,
       "data-n": n, "aria-current": isCurrent ? "true" : null, tabindex: "-1",
-      "aria-label": `${MODES[mode].tab} #${n}, ${shortDate(dateOfPuzzle(game.config.launch, n))}${n === today ? ", today" : ""}, ${RESULT_WORD[result]}`,
+      "aria-label": `${d} #${n}, ${shortDate(dateOfPuzzle(game.config.launch, n))}${n === today ? ", today" : ""}, ${RESULT_WORD[result]}`,
       onclick: () => { $("#dialog-archive").close(); pickFile(n === today ? "today" : `archive:${n}`); },
     }, h("span", { class: "day-num" }, d), h("span", { class: "day-file" }, `#${n}`),
       h("span", { class: "day-mark", "aria-hidden": "true" }, RESULT_MARK[result])));
@@ -1449,7 +1449,7 @@ function greetAgent() {
 }
 
 // ---------------------------------------------------------------- the day's cape in the artwork
-// Eight capes drawn by ishdaj, one a day, the same for everyone. x, y, w and h are where each stands in
+// Capes drawn by ishdaj, one a day, the same for everyone. To add one, see assets/README.md. x, y, w and h are where each stands in
 // her finished 1920 x 960 pieces, so their poses and relative sizes stay as she drew them.
 const ART = [
   { file: "weaver", name: "Weaver", id: "skitter", x: 224, y: 112, w: 557, h: 739 },
@@ -1467,7 +1467,7 @@ const ART_CENTRE = { x: 500, y: 504 };     // the middle of her starburst
 function artFor(number) {
   const answers = Object.keys(MODES).map((mode) => answerFor(mode, number));
   const taken = (art) => answers.some((a) => sameCape(byId.get(art.id), a));
-  // steps of 3 visit all eight and never land on tomorrow's or yesterday's usual cape first
+  // jumping 3 ahead avoids showing tomorrow's or yesterday's usual cape
   for (let i = 0; i < ART.length; i++) {
     const art = ART[(number + i * 3) % ART.length];
     if (!taken(art)) return art;
