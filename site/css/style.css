@@ -1,4 +1,4 @@
-/* Wormdle — a PRT case file on a night riverfront.
+/* Wormdle — a PRT case file in front of ishdaj's artwork.
    Two typefaces: Big Shoulders Display (civic, condensed) for names and stamps,
    Courier Prime (typewriter) for everything written on the file. */
 
@@ -71,6 +71,7 @@
   --s4: 2.441rem;
   --s5: 3.815rem;
 
+  --plum: #2b0a22;          /* the dark of ishdaj's silhouettes */
   --gutter: 16px;
   --measure: 760px;
   color-scheme: dark;
@@ -89,17 +90,9 @@ body {
   overflow-x: hidden;
 }
 
-/* The riverfront sits behind everything, fixed, darkened toward the top so the
-   masthead stays legible. Swap assets/riverfront.svg to change the art. */
-.scene {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(180deg, rgba(8, 19, 31, .78) 0%, rgba(8, 19, 31, .25) 38%, rgba(8, 19, 31, .1) 70%, rgba(3, 7, 11, .55) 100%),
-    url(../assets/riverfront.svg?v=2) center bottom / cover no-repeat,
-    var(--night);
-}
+/* What sits behind the page: plain plum on phones and tablets, ishdaj's scene on wide screens
+   (see "artwork" at the end). Keep it still: motion here repaints the whole screen. */
+.scene { position: fixed; inset: 0; z-index: -1; background: var(--plum); }
 
 a { color: var(--sodium-soft); text-underline-offset: 3px; }
 a:hover { color: var(--sodium); }
@@ -775,3 +768,59 @@ dialog.memo:modal { overscroll-behavior: contain; }
   .lineup tr { column-gap: 2px; }
   .tile { padding: 4px 2px 3px; font-size: .7rem; }
 }
+
+/* ---------------------------------------------------------------- artwork
+   By ishdaj (https://ishdaj.carrd.co/). Don't recolour, crop or redraw it without asking her.
+   Phones and tablets show her finished piece, whole, under the logo. Wide screens rebuild it at full
+   size: her scene fills the window, the day's cape stands on its starburst, the folder on the right. */
+.cape-art { max-width: 640px; margin: 0 auto 14px; }
+.cape-art img { display: block; width: 100%; aspect-ratio: 2 / 1; border-radius: 4px; }
+.cape-art figcaption { margin-top: 4px; font-size: var(--s-1); color: var(--manila-light); }
+.title-art { display: none; }
+@media (max-width: 73.74em) {
+  .masthead { padding-bottom: 14px; }
+}
+@media (min-width: 73.75em) {
+  :root {
+    --edge: max(24px, (100vw - 1560px) / 2);
+    --folder: calc(var(--measure) + 2 * var(--gutter));
+    --side: calc(100vw - var(--folder) - 2 * var(--edge) + var(--gutter));    /* the cape's column */
+    --cx: calc(var(--edge) + var(--side) / 2);                                /* its middle, where the starburst goes */
+    /* her scene is 2:1 with the starburst's middle 26.04% across and 47.5% up; big enough to fill the window */
+    --scene-w: max(200vh, var(--cx) / .2604, (100vw - var(--cx)) / .7396);
+    --cy: min(var(--scene-w) * .2375, 50vh);                                  /* the starburst's middle, from the bottom */
+    --unit: min(100vh, var(--side) / .74);                                    /* the capes' scale: her piece at window height, or less in a narrow column */
+  }
+  body, .scene { background-color: #ff7a4d; }     /* if the scene is slow or missing, the logo stays readable */
+  .scene { background-image: url(../assets/art/scene.webp); background-position: left calc(var(--cx) - var(--scene-w) * .2604) bottom calc(var(--cy) - var(--scene-w) * .2375); background-size: var(--scene-w) auto; background-repeat: no-repeat; }
+
+  .cape-art { position: fixed; inset: 0; z-index: -1; max-width: none; margin: 0; }
+  .cape-art img {
+    position: absolute; aspect-ratio: auto; border-radius: 0;
+    width: calc(var(--w) * var(--unit)); height: calc(var(--h) * var(--unit));
+    left: calc(var(--cx) + (var(--dx) - var(--w) / 2) * var(--unit));
+    bottom: calc(var(--cy) - (var(--dy) + var(--h) / 2) * var(--unit));
+  }
+  .masthead, main { margin-right: calc(var(--edge) - var(--gutter)); }
+  .colophon { margin-right: var(--edge); max-width: var(--measure); padding-top: 16px; padding-bottom: 14px; margin-bottom: 28px; }
+  .cape-art figcaption { position: fixed; left: 16px; bottom: 16px; margin: 0; }
+
+  /* text that would sit straight on the art gets a solid backing instead of dimming the art */
+  .cape-art figcaption, .tagline, .colophon { background: var(--plum); }
+  .cape-art figcaption, .tagline { padding: 4px 10px; }
+  .tagline { justify-self: start; }
+  .icon-button { background: var(--plum); border-color: var(--plum); }
+  .tab:not([aria-selected="true"]) { background-color: #a98a55; }
+
+  .masthead { width: 100%; box-sizing: border-box; padding-top: 42px; padding-bottom: 16px; row-gap: 10px; }
+  .wordmark { color: var(--plum); text-shadow: none; }
+  .deco-web, .deco-spider .thread, .deco-spider ellipse, .deco-spider circle, .deco-spider .legs,
+  .deco-crown .crown path, .deco-crown .shard { stroke: var(--plum); }
+  .deco-web { opacity: .5; } .deco-crown { opacity: .8; }
+  .beta { background: var(--plum); box-shadow: none; }
+  .tagline { margin: 6px 0 0; }
+  .masthead-actions { grid-column: 1; grid-row: 3; }
+  .title-art { display: block; grid-column: 2; grid-row: 1 / span 3; align-self: center; width: 226px; aspect-ratio: 2729 / 2214;
+    background: url(../assets/art/title.webp) center / contain no-repeat; }
+}
+@media (forced-colors: active) { .scene, .title-art { background-image: none; } }

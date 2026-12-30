@@ -107,6 +107,7 @@ async function load() {
   const refiled = checkEdition();
   const corrected = applyCorrections();
 
+  showArt();
   const fromHash = location.hash.replace("#", "");
   if (MODES[fromHash]) state.mode = fromHash;
   else if (fromHash && fromHash !== GC_TOGGLE) history.replaceState(null, "", `#${state.mode}`);   // e.g. old #dossier links
@@ -1443,6 +1444,48 @@ function greetAgent() {
   $("#agent-line").textContent = `Welcome, WEDGDG Agent #${store.data.agent}.`;
 }
 
+// ---------------------------------------------------------------- the day's cape in the artwork
+// Eight capes drawn by ishdaj, one a day, the same for everyone. x, y, w and h are where each stands in
+// her finished 1920 x 960 pieces, so their poses and relative sizes stay as she drew them.
+const ART = [
+  { file: "weaver", name: "Weaver", id: "skitter", x: 224, y: 112, w: 557, h: 739 },
+  { file: "grue", name: "Grue", id: "grue", x: 144, y: 140, w: 680, h: 699 },
+  { file: "canary", name: "Canary", id: "canary", x: 276, y: 112, w: 453, h: 749 },
+  { file: "trickster", name: "Trickster", id: "trickster", x: 344, y: 116, w: 366, h: 780 },
+  { file: "eidolon", name: "Eidolon", id: "eidolon", x: 264, y: 108, w: 459, h: 765 },
+  { file: "antares", name: "Antares", id: "glory-girl", x: 180, y: 140, w: 643, h: 759 },
+  { file: "precipice", name: "Precipice", id: "precipice", x: 180, y: 188, w: 691, h: 635 },
+  { file: "lookout", name: "Lookout", id: "lookout", x: 300, y: 176, w: 405, h: 651 },
+];
+const ART_CENTRE = { x: 500, y: 504 };     // the middle of her starburst
+
+// The title asks "Who's that cape?", so the day's cape is never one of the day's answers.
+function artFor(number) {
+  const answers = Object.keys(MODES).map((mode) => answerFor(mode, number));
+  const taken = (art) => answers.some((a) => sameCape(byId.get(art.id), a));
+  // steps of 3 visit all eight and never land on tomorrow's or yesterday's usual cape first
+  for (let i = 0; i < ART.length; i++) {
+    const art = ART[(number + i * 3) % ART.length];
+    if (!taken(art)) return art;
+  }
+  return ART[number % ART.length];
+}
+
+function showArt() {
+  const art = artFor(today);
+  const box = $("#cape-art");
+  const set = (name, value) => box.style.setProperty(name, value.toFixed(4));
+  set("--w", art.w / 960);
+  set("--h", art.h / 960);
+  set("--dx", (art.x + art.w / 2 - ART_CENTRE.x) / 960);
+  set("--dy", (art.y + art.h / 2 - ART_CENTRE.y) / 960);
+  $("#cape-figure").srcset = `assets/art/${art.file}.webp`;
+  const banner = $("#cape-banner");
+  banner.src = `assets/art/${art.file}-banner.webp`;
+  banner.alt = `Who's that cape? ${art.name}`;
+  $("#cape-name").textContent = `${art.name}, `;
+}
+
 function announce(text) {
   const box = $("#announcer");
   box.textContent = "";
@@ -1453,6 +1496,7 @@ function tick() {
   const now = puzzleNumberFor(game.config.launch, game.config.resetOffsetMinutes);
   if (now !== today) {
     today = now;
+    showArt();
     if (state.pick === "today") render();
   }
   const next = $("#next-file");

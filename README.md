@@ -10,7 +10,7 @@ Two files a day, each with its own answer:
 
 | File | How it plays |
 |---|---|
-| **Lineup** | Guess any cape and see how they compare with the target on the same six details: match, close, or no match. Unlimited guesses. |
+| **Lineup** | Guess any cape and see how they compare with the target on the same seven details: match, close, or no match. Unlimited guesses. |
 | **Power file** | A description of the cape's power with their names blacked out. Wrong guesses open notes on power class, disposition and team. Seven guesses. |
 
 Players can also replay past days from the archive, play random practice files (filtered to *Worm* or *Ward*),
@@ -107,8 +107,8 @@ anything, and `python -m unittest discover -s tests` runs the tests.
 
 ## Changing the art
 
-`site/assets/riverfront.svg` is an original placeholder illustration (CC0). See
-[`site/assets/README.md`](site/assets/README.md) for how to swap in commissioned art and the social preview image.
+The cape and title art in `site/assets/art/` is by [ishdaj](https://ishdaj.carrd.co/), who keeps all rights to it.
+It may not be reused, edited or used to train AI: see [ART-NOTICE.md](ART-NOTICE.md).
 
 ## Project layout
 

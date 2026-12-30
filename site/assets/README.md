@@ -1,12 +1,16 @@
 # Art
 
-`riverfront.svg` is an original placeholder illustration made for this project and released under
-[CC0](https://creativecommons.org/publicdomain/zero/1.0/). Replace it with commissioned art whenever it's ready:
+`art/` holds the cape and title art by [ishdaj](https://ishdaj.carrd.co/), commissioned for Wormdle.
+ishdaj keeps all rights: see [ART-NOTICE.md](../../ART-NOTICE.md) before copying anything.
 
-- Keep the file name and drop in a new `riverfront.svg`, or
-- use a `.jpg`, `.png` or `.webp` and change the `url(../assets/riverfront.svg)` line in `css/style.css`.
+| File | What it is |
+|---|---|
+| `scene.webp` | The city and starburst together, without a cape or title (wide screens) |
+| `title.webp` | "Who's that cape?" (wide screens) |
+| `<cape>.webp` | One cape on its own (wide screens) |
+| `<cape>-banner.webp` | The finished piece with that cape (phones and tablets) |
 
-A wide landscape image (at least 2400 × 1350) works best. The page darkens the top of the image so the title
-stays readable, and the case file covers the middle, so keep the main detail toward the edges and the bottom.
+To add a cape: put its two files here, then add a line to `ART` in `js/app.js` with where it stands in the
+1920 x 960 piece. The site shows one cape a day and never one that is an answer that day.
 
-`og-image.png` is the preview picture shown when the link is shared. It's 1200 × 630; replace it at the same size.
+`og-image.png` is the preview picture shown when the link is shared. It's 1200 x 630; replace it at the same size.
