@@ -71,6 +71,7 @@
   --s4: 2.441rem;
   --s5: 3.815rem;
 
+  --ochre: #f0ac1e; --outline: #12060f;
   --plum: #2b0a22;          /* the dark of ishdaj's silhouettes */
   --gutter: 16px;
   --measure: 760px;
@@ -122,9 +123,12 @@ cite { font-style: italic; }
   font-weight: 800;
   font-size: clamp(3rem, 11vw, 5.4rem);
   line-height: .82;
-  letter-spacing: -.01em;
-  color: var(--manila);
-  text-shadow: 0 2px 0 rgba(0, 0, 0, .45), 0 0 34px rgba(240, 164, 58, .28);
+  letter-spacing: .015em;
+  /* ochre with a thick black outline and a block shadow, after ishdaj's "Who's that cape?" lettering */
+  color: var(--ochre);
+  -webkit-text-stroke: .17em var(--outline);
+  paint-order: stroke fill;
+  text-shadow: .02em .02em 0 var(--outline), .04em .04em 0 var(--outline), .06em .06em 0 var(--outline), .08em .08em 0 var(--outline);
 }
 /* Small red "beta" tag pinned at an angle to the bottom-right of the wordmark. */
 .wordmark-text { position: relative; display: inline-block; isolation: isolate; }
@@ -158,6 +162,7 @@ cite { font-style: italic; }
   letter-spacing: .06em;
   border-radius: 2px;
   text-shadow: none;
+  -webkit-text-stroke: 0;
   box-shadow: 0 2px 0 rgba(0, 0, 0, .45);
 }
 .tagline span { display: block; }
@@ -772,7 +777,7 @@ dialog.memo:modal { overscroll-behavior: contain; }
 /* ---------------------------------------------------------------- artwork
    By ishdaj (https://ishdaj.carrd.co/). Don't recolour, crop or redraw it without asking her.
    Phones and tablets show her finished piece, whole, under the logo. Wide screens rebuild it at full
-   size: her scene fills the window, the day's cape stands on its starburst, the folder on the right. */
+   size: her city fills the window, the day's cape stands on its starburst, the folder on the right. */
 .cape-art { max-width: 640px; margin: 0 auto 14px; }
 .cape-art img { display: block; width: 100%; aspect-ratio: 2 / 1; border-radius: 4px; }
 .cape-art figcaption { margin-top: 4px; font-size: var(--s-1); color: var(--manila-light); }
@@ -786,13 +791,15 @@ dialog.memo:modal { overscroll-behavior: contain; }
     --folder: calc(var(--measure) + 2 * var(--gutter));
     --side: calc(100vw - var(--folder) - 2 * var(--edge) + var(--gutter));    /* the cape's column */
     --cx: calc(var(--edge) + var(--side) / 2);                                /* its middle, where the starburst goes */
-    /* her scene is 2:1 with the starburst's middle 26.04% across and 47.5% up; big enough to fill the window */
-    --scene-w: max(200vh, var(--cx) / .2604, (100vw - var(--cx)) / .7396);
-    --cy: min(var(--scene-w) * .2375, 50vh);                                  /* the starburst's middle, from the bottom */
+    --cy: 54vh;                                                               /* and its height above the bottom */
     --unit: min(100vh, var(--side) / .74);                                    /* the capes' scale: her piece at window height, or less in a narrow column */
+    --burst: calc(1.15 * var(--unit));                                        /* 2.5 in her pieces; smaller here so the city shows */
   }
   body, .scene { background-color: #ff7a4d; }     /* if the scene is slow or missing, the logo stays readable */
-  .scene { background-image: url(../assets/art/scene.webp); background-position: left calc(var(--cx) - var(--scene-w) * .2604) bottom calc(var(--cy) - var(--scene-w) * .2375); background-size: var(--scene-w) auto; background-repeat: no-repeat; }
+  .scene { background-image: url(../assets/art/city.webp); background-position: left bottom; background-size: cover; background-repeat: no-repeat; }
+  .cape-art::before { content: ""; position: absolute; width: var(--burst); height: var(--burst);
+    left: calc(var(--cx) - var(--burst) / 2); bottom: calc(var(--cy) - var(--burst) / 2);
+    background: url(../assets/art/starburst.webp) center / contain no-repeat; }
 
   .cape-art { position: fixed; inset: 0; z-index: -1; max-width: none; margin: 0; }
   .cape-art img {
@@ -813,14 +820,13 @@ dialog.memo:modal { overscroll-behavior: contain; }
   .tab:not([aria-selected="true"]) { background-color: #a98a55; }
 
   .masthead { width: 100%; box-sizing: border-box; padding-top: 42px; padding-bottom: 16px; row-gap: 10px; }
-  .wordmark { color: var(--plum); text-shadow: none; }
   .deco-web, .deco-spider .thread, .deco-spider ellipse, .deco-spider circle, .deco-spider .legs,
   .deco-crown .crown path, .deco-crown .shard { stroke: var(--plum); }
   .deco-web { opacity: .5; } .deco-crown { opacity: .8; }
-  .beta { background: var(--plum); box-shadow: none; }
+  .beta { background: var(--manila-light); color: var(--outline); border: 2px solid var(--outline); box-shadow: none; }
   .tagline { margin: 6px 0 0; }
   .masthead-actions { grid-column: 1; grid-row: 3; }
   .title-art { display: block; grid-column: 2; grid-row: 1 / span 3; align-self: center; width: 226px; aspect-ratio: 2729 / 2214;
     background: url(../assets/art/title.webp) center / contain no-repeat; }
 }
-@media (forced-colors: active) { .scene, .title-art { background-image: none; } }
+@media (forced-colors: active) { .scene, .title-art, .cape-art::before { background-image: none; } }

@@ -5,7 +5,8 @@ ishdaj keeps all rights: see [ART-NOTICE.md](../../ART-NOTICE.md) before copying
 
 | File | What it is |
 |---|---|
-| `scene.webp` | The city and starburst together, without a cape or title (wide screens) |
+| `city.webp` | The city (wide screens) |
+| `starburst.webp` | The starburst behind the cape (wide screens) |
 | `title.webp` | "Who's that cape?" (wide screens) |
 | `<cape>.webp` | One cape on its own (wide screens) |
 | `<cape>-banner.webp` | The finished piece with that cape (phones and tablets) |
