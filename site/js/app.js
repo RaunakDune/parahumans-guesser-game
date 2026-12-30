@@ -1449,7 +1449,7 @@ function greetAgent() {
 }
 
 // ---------------------------------------------------------------- the day's cape in the artwork
-// Capes drawn by ishdaj, one a day, the same for everyone. To add one, see assets/README.md. x, y, w and h are where each stands in
+// Capes drawn by ishdaj, one a day in shuffled rounds, the same for everyone. To add one, see assets/README.md. x, y, w and h are where each stands in
 // her finished 1920 x 960 pieces, so their poses and relative sizes stay as she drew them.
 const ART = [
   { file: "weaver", name: "Weaver", id: "skitter", x: 224, y: 112, w: 557, h: 739 },
@@ -1463,16 +1463,49 @@ const ART = [
 ];
 const ART_CENTRE = { x: 500, y: 504 };     // the middle of her starburst
 
+// Every cape appears once per round, and each round is shuffled differently. The shuffle is worked out
+// from the round's number, so every player gets the same cape on the same day.
+const SHUFFLE_FROM = 81;                  // the first eight-day round, up to file 80, used the order of the list above
+
+function shuffledRound(round) {
+  const key = new Map(ART.map((art) => [art, hash(`round ${round}: ${art.file}`)]));
+  return [...ART].sort((a, b) => key.get(a) - key.get(b));
+}
+
 // The title asks "Who's that cape?", so the day's cape is never one of the day's answers.
+function isAnswerOn(art, number) {
+  return Object.keys(MODES).some((mode) => sameCape(byId.get(art.id), answerFor(mode, number)));
+}
+
 function artFor(number) {
-  const answers = Object.keys(MODES).map((mode) => answerFor(mode, number));
-  const taken = (art) => answers.some((a) => sameCape(byId.get(art.id), a));
-  // jumping 3 ahead avoids showing tomorrow's or yesterday's usual cape
-  for (let i = 0; i < ART.length; i++) {
-    const art = ART[(number + i * 3) % ART.length];
-    if (!taken(art)) return art;
+  const usual = (n) => ART[n % ART.length];
+  if (number < SHUFFLE_FROM) {
+    for (let i = 0; i < ART.length; i++) if (!isAnswerOn(usual(number + i * 3), number)) return usual(number + i * 3);
+    return usual(number);
   }
-  return ART[number % ART.length];
+  const round = Math.floor((number - SHUFFLE_FROM) / ART.length);
+  const first = SHUFFLE_FROM + round * ART.length;
+  // two rounds shouldn't meet on the same cape, so each depends on how the one before it ended
+  let before = usual(SHUFFLE_FROM - 1);
+  for (let r = 0; ; r++) {
+    const order = arrangeRound(r, SHUFFLE_FROM + r * ART.length, before);
+    if (r === round) return order[number - first];
+    before = order.at(-1);
+  }
+}
+
+// Swaps within a shuffled round so that no day shows one of its answers or the cape from the day before.
+function arrangeRound(round, first, before) {
+  const order = shuffledRound(round);
+  const fits = (art, i) => !isAnswerOn(art, first + i) && art !== (i ? order[i - 1] : before);
+  for (let i = 0; i < order.length; i++) {
+    if (fits(order[i], i)) continue;
+    // a later day first, so days already shown don't move
+    let j = order.findIndex((art, k) => k > i && fits(art, i));
+    if (j < 0) j = order.findIndex((art, k) => k < i && fits(art, i) && !isAnswerOn(order[i], first + k));
+    if (j >= 0) [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
 }
 
 function showArt() {
