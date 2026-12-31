@@ -14,4 +14,11 @@ ishdaj keeps all rights: see [ART-NOTICE.md](../../ART-NOTICE.md) before copying
 To add a cape: put its two files here, then add a line to `ART` in `js/app.js` with where it stands in the
 1920 x 960 piece. The site shows one cape a day and never one that is an answer that day.
 
+Notes from ishdaj (30 December 2026):
+
+- The lettering in "Who's that cape?" is **Bowlby One SC**, which is free on Google Fonts under the SIL Open
+  Font License. Use it for any other Wormdle text that should match.
+- The starburst file is oversized. To match her banners, scale it up: they show it 2400 px wide on a
+  1920 x 960 piece. Wide screens use it smaller on purpose, so the city shows (`--burst` in `css/style.css`).
+
 `og-image.jpg` is the preview picture shown when the link is shared. It's 1200 x 630; replace it at the same size.
