@@ -46,6 +46,13 @@ class Helpers(unittest.TestCase):
         self.assertNotIn("Butcher", out)
         self.assertNotIn("Quarrel", out)
 
+    def test_scrub_hides_other_forms_of_the_name(self):
+        def out(name, text):
+            return bd.scrub_description({"name": name, "aliases": [], "civilian": "", "description": text})
+        self.assertEqual(out("Rune", "has to draw runes on the surface"), "has to draw ▇▇▇▇ on the surface")
+        self.assertEqual(out("Über", "Uber learns fast"), "▇▇▇▇ learns fast")
+        self.assertEqual(out("Ash", "Ashes fall in a flash, washing out"), "▇▇▇▇ fall in a flash, washing out")
+
 
 class Arcs(unittest.TestCase):
     def test_user_rules(self):
@@ -113,6 +120,17 @@ class Completeness(unittest.TestCase):
         bd.mark_pools([c], lambda w: None)
         self.assertFalse(c["complete"])
         self.assertFalse(c["eligible"])
+
+    def test_description_is_published_even_when_it_cannot_be_a_new_power_file(self):
+        # A past Power file must not go blank because its description was edited.
+        for over in (dict(description="Focus on neurology"), dict(description="Moves whatever she touches", gender="")):
+            c = self.cape(**over)
+            bd.mark_pools([c], lambda w: None)
+            self.assertFalse(c["powerEligible"])
+            self.assertEqual(c["powerClue"], over["description"])
+        c = self.cape(name="Rune", description="Has to draw runes on a surface before moving it")
+        bd.mark_pools([c], lambda w: None)
+        self.assertTrue(c["powerEligible"])
 
     def test_lists_always_allow_unknown_and_non_cape(self):
         from openpyxl import Workbook

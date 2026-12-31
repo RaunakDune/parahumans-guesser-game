@@ -517,7 +517,16 @@ def scrub_description(cape: dict) -> str:
         words.update(w for w in re.split(r"[\s/]+", n) if len(w) >= 4)
     for w in sorted(words, key=len, reverse=True):
         text = re.sub(rf"(?i)\b{re.escape(w)}\b", "▇▇▇▇", text)
-    return text
+
+    # Other forms of a full name give it away too: "runes" for Rune, "Uber" for Über.
+    keys = {fold(n) for n in names if n} - {""}
+
+    def hide(match):
+        word = fold(match.group())
+        told = any(word in (k, k + "s", k + "es") or (len(k) >= 4 and k in word) for k in keys)
+        return "▇▇▇▇" if told else match.group()
+
+    return re.sub(r"\w+(?:[-'’]\w+)*", hide, text)
 
 
 def mark_pools(capes: list[dict], warn) -> None:
@@ -543,9 +552,14 @@ def mark_pools(capes: list[dict], warn) -> None:
             warn(f"row {cape['_row']} {cape['name']}: {p}; left out of the answer pool")
 
         clue = scrub_description(cape) if cape["description"] else ""
+        if fold(cape["name"]) in fold(clue):
+            warn(f"row {cape['_row']} {cape['name']}: the power description still spells out the name, "
+                 "so the site leaves it out; please reword it")
+            clue = ""
+        # The text is always published, because a past file must keep showing it after an edit.
+        # Only the choice of future Power file answers needs a longer description.
         cape["powerClue"] = clue
-        hidden = fold(cape["name"]) in fold(clue)
-        cape["powerEligible"] = cape["eligible"] and len(clue) >= 25 and not hidden
+        cape["powerEligible"] = cape["eligible"] and len(clue) >= 25
 
 
 def find_lineup_twins(capes: list[dict], fields: list[str]) -> dict[str, list[str]]:
@@ -739,6 +753,7 @@ def build(workbook: Path, now_utc: dt.datetime, write: bool = True, quiet: bool 
                              tiers=tiers, groups={c["id"]: c["group"] for c in capes})
     launch = dt.date.fromisoformat(schedule["launch"])
     names = {c["id"]: c["name"] for c in capes}
+    no_clue = {c["id"] for c in capes if not c["powerClue"]}
     frozen = (today - launch).days + FREEZE_DAYS_AHEAD + 1
     for mode, tokens in schedule["modes"].items():
         for i, t in enumerate(tokens[:frozen]):
@@ -746,6 +761,11 @@ def build(workbook: Path, now_utc: dt.datetime, write: bool = True, quiet: bool 
             if cid not in known_ids:
                 warn(f"{mode} puzzle #{i + 1} was '{cid}', which is no longer in the Roster; "
                      "players will see a stand-in for that day")
+            elif mode == "power" and cid in no_clue:
+                msg = (f"Power file #{i + 1} ({launch + dt.timedelta(days=i)}) is {names[cid]}, who has no power "
+                       "description to show, so that file is blank. Check the description in the sheet")
+                warn(msg)
+                annotate(msg)
             elif mode == "lineup" and cid in twins and launch + dt.timedelta(days=i) >= today - dt.timedelta(days=1):
                 msg = (f"Lineup puzzle #{i + 1} ({launch + dt.timedelta(days=i)}) is {names[cid]}, who matches "
                        f"{', '.join(twins[cid])} on every detail. That day is already fixed, so change one of "
@@ -774,7 +794,7 @@ def build(workbook: Path, now_utc: dt.datetime, write: bool = True, quiet: bool 
                 "gender": c["gender"], "status": c["status"], "team": c["team"], "power": c["power"],
                 "hybrid": c["hybrid"], "rating": c["rating"], "civilian": c["civilian"],
                 "description": c["description"], "cluster": c.get("cluster", ""),
-                "arc": c["arc"], "arcOrder": c["arcOrder"], "introduced": c.get("introduced", ""), "powerClue": c["powerClue"] if c["powerEligible"] else "",
+                "arc": c["arc"], "arcOrder": c["arcOrder"], "introduced": c.get("introduced", ""), "powerClue": c["powerClue"],
                 "pool": [m for m in MODES if c["id"] in pools[m]],
                 "complete": (c["complete"] and (bool(c["arc"]) or not has_arc_clue)) or None,
             }.items() if v not in ("", [], None)}
