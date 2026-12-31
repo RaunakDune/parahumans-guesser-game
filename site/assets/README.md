@@ -17,7 +17,7 @@ To add a cape: put its two files here, then add a line to `ART` in `js/app.js` w
 Notes from ishdaj (30 December 2026):
 
 - The lettering in "Who's that cape?" is **Bowlby One SC**, which is free on Google Fonts under the SIL Open
-  Font License. Use it for any other Wormdle text that should match.
+  Font License. The Wormdle logo and the link preview use it too. Its files are in `site/fonts/`.
 - The starburst file is oversized. To match her banners, scale it up: they show it 2400 px wide on a
   1920 x 960 piece. Wide screens use it smaller on purpose, so the city shows (`--burst` in `css/style.css`).
 
