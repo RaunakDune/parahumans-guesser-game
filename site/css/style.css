@@ -35,6 +35,16 @@
   src: url(../fonts/courier-prime-latin-ext-400-italic.woff2) format("woff2");
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 
+/* Easier-to-read text (see the end). Only downloaded when a player turns it on. */
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 400; font-display: swap; src: url(../fonts/atkinson-hyperlegible-next-latin-ext-400-normal.woff2) format("woff2");
+  unicode-range: U+20,U+A0,U+100-107,U+10A-113,U+116-11B,U+11E-123,U+126-127,U+12A-12B,U+12E-130,U+132-133,U+136-137,U+139-13E,U+141-148,U+150-151,U+154-155,U+158-15B,U+15E-165,U+16A-16B,U+16E-17E,U+192,U+218-21B,U+237,U+2C7,U+2C9,U+2DD,U+300-304,U+306-308,U+30A-30C,U+326-328,U+1E80-1E85,U+1E9E,U+1EF2-1EF3,U+2020,U+20B9,U+2113; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 400; font-display: swap; src: url(../fonts/atkinson-hyperlegible-next-latin-400-normal.woff2) format("woff2");
+  unicode-range: U+20-7E,U+A0-AC,U+AE-B4,U+B6-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2009,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 700; font-display: swap; src: url(../fonts/atkinson-hyperlegible-next-latin-ext-700-normal.woff2) format("woff2");
+  unicode-range: U+20,U+A0,U+100-107,U+10A-113,U+116-11B,U+11E-123,U+126-127,U+12A-12B,U+12E-130,U+132-133,U+136-137,U+139-13E,U+141-148,U+150-151,U+154-155,U+158-15B,U+15E-165,U+16A-16B,U+16E-17E,U+192,U+218-21B,U+237,U+2C7,U+2C9,U+2DD,U+300-304,U+306-308,U+30A-30C,U+326-328,U+1E80-1E85,U+1E9E,U+1EF2-1EF3,U+2020,U+20B9,U+2113; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 700; font-display: swap; src: url(../fonts/atkinson-hyperlegible-next-latin-700-normal.woff2) format("woff2");
+  unicode-range: U+20-7E,U+A0-AC,U+AE-B4,U+B6-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2009,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215; }
+
 /* Shown for a moment while Big Shoulders loads: an ordinary font scaled to the same width and
    height, so nothing moves when the real one arrives. */
 @font-face { font-family: "Big Shoulders Stand-in"; font-weight: 500; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans");
@@ -180,6 +190,7 @@ cite { font-style: italic; }
   grid-column: 2;
   grid-row: 2;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-self: end;
 }
@@ -189,6 +200,7 @@ cite { font-style: italic; }
   .masthead-actions { grid-column: 1; grid-row: auto; margin-top: 14px; }
 }
 .icon-button {
+  white-space: nowrap;
   background: rgba(18, 6, 15, .55);
   border: 1px solid rgba(228, 204, 147, .45);
   border-radius: 3px;
@@ -522,6 +534,7 @@ button.day-started { border: 2px solid var(--near-line); }
 .tile { position: relative; }
 /* Values with a long word (Slaughterhouse, Protectorate) step down a size so they fit the tile. */
 .tile-value { display: block; }
+.tile-label { display: none; }               /* shown on narrow screens with easier-to-read text */
 .tile-long .tile-value { font-size: .82em; line-height: 1.1; }
 .tile-xlong .tile-value { font-size: .7em; line-height: 1.05; }
 .tile-arc .tile-value { white-space: nowrap; font-size: .9em; letter-spacing: -.01em; }
@@ -591,11 +604,11 @@ button.day-started { border: 2px solid var(--near-line); }
 .facts dd { margin: 0; }
 .report-power { margin: 0 0 18px; font-style: italic; color: var(--manila-light); max-width: 62ch; }
 .report-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.colour-option { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-size: var(--s-1); cursor: pointer; }
-.colour-option input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
-.meter .colour-option { margin-left: auto; color: var(--ink); color-scheme: light; }
-.report .colour-option { margin-top: 12px; max-width: 62ch; }
-.report .colour-option input { accent-color: var(--sodium); }
+.display-option { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-size: var(--s-1); cursor: pointer; }
+.display-option input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.meter .display-option { margin-left: auto; color: var(--ink); color-scheme: light; }
+.report .display-option { margin-top: 12px; max-width: 62ch; }
+.report .display-option input { accent-color: var(--sodium); }
 .agents-record { margin: 18px 0 4px; padding: 14px 16px; border: 1px dashed color-mix(in srgb, var(--manila) 45%, transparent); }
 .agents-record h3 { margin: 0 0 10px; font-family: var(--display); font-weight: 800; font-size: var(--s1); letter-spacing: .02em; color: var(--manila); }
 .record-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 18px; margin: 0; }
@@ -873,3 +886,71 @@ dialog.memo:modal { overscroll-behavior: contain; }
     background: url(../assets/art/title.webp) center / contain no-repeat; }
 }
 @media (forced-colors: active) { .scene, .title-art, .cape-art::before { background-image: none; } }
+
+@media (max-width: 27em) { .masthead-actions { gap: 6px; } .icon-button { padding-left: 8px; padding-right: 8px; } }   /* four buttons on one line */
+@media (max-width: 21.5em) { .icon-button { font-size: 1.05rem; } }
+
+/* ---------------------------------------------------------------- display window */
+.memo-display { width: min(460px, calc(100vw - 24px)); }
+#display-options { display: grid; gap: 12px; }
+.memo-display .display-option { align-items: flex-start; gap: 12px; font-size: var(--s0); color-scheme: light; }
+.memo-display .display-option input { width: 22px; height: 22px; margin-top: 1px; }
+.memo-display .display-option strong, .memo-display .display-option small { display: block; }
+.memo-display .display-option small { margin-top: 2px; font-size: var(--s-1); line-height: 1.4; color: var(--ink-soft); }
+.display-sample { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 18px 0 0; }
+.display-sample .tile { min-height: 62px; }
+.display-note { margin: 12px 0 0; font-size: var(--s-1); color: var(--ink-soft); }
+
+/* ---------------------------------------------------------------- easier-to-read text
+   Atkinson Hyperlegible, drawn for low vision by the Braille Institute, and nothing under 14px. It is wider than
+   the usual lettering, so the cape's name moves above its tiles; on narrow screens the tiles go two across and
+   carry their own headings. */
+[data-text="easy"] {
+  --display: "Atkinson Hyperlegible Next", Verdana, sans-serif;
+  --type: "Atkinson Hyperlegible Next", Verdana, sans-serif;
+  --s-1: 1rem; --s0: 1.125rem; --s1: 1.25rem; --s2: 1.4rem; --s3: 1.7rem; --s4: 2rem; --s5: 2.6rem;
+}
+[data-text="easy"] :is(.sheet, dialog.memo) { background: var(--manila-light); }
+[data-text="easy"] :is(.tile, .icon-button, .lineup th, .day-off .day-num) { font-weight: 700; }
+[data-text="easy"] .clue { grid-template-columns: 1.2em 8.6em 1fr; }
+[data-text="easy"] .lineup { min-width: 0; }
+[data-text="easy"] .lineup tr { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+[data-text="easy"] .lineup thead th:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+[data-text="easy"] .lineup th { font-size: 1rem; }
+[data-text="easy"] .lineup td.who { grid-column: 1 / -1; padding: 12px 3px 4px; }
+[data-text="easy"] :is(.who-aka, .who-note) { display: inline; margin-left: 8px; font-size: 1rem; }
+[data-text="easy"] .tile { font-size: 1.05rem; line-height: 1.15; padding: 7px 7px 8px; }
+[data-text="easy"] :is(.tile-long, .tile-xlong, .tile-arc) .tile-value { font-size: .92rem; line-height: 1.15; white-space: normal; letter-spacing: 0; }
+[data-text="easy"] .tile-also { font-size: .9rem; line-height: 1.2; font-weight: 400; letter-spacing: 0; }
+[data-text="easy"] .beta { font-size: .875rem; }
+@media (max-width: 35em) {
+  [data-text="easy"] .clue { grid-template-columns: 1.1em 5.9em 1fr; gap: 8px; }
+  [data-text="easy"] .clue-value .hint { display: inline-block; margin-left: 0; }
+  [data-text="easy"] .db-table { font-size: .95rem; }
+  [data-text="easy"] .db-table :is(th, td) { padding: 4px 3px; white-space: normal; }
+}
+@media (max-width: 48.45em) {
+  [data-text="easy"] .lineup thead { display: none; }
+  [data-text="easy"] .lineup tr { grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 18px; }
+  [data-text="easy"] .lineup td.who { padding: 0 0 2px; font-size: var(--s1); }
+  [data-text="easy"] .lineup td:last-child { grid-column: 1 / -1; }
+  [data-text="easy"] .lineup .tile { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; align-content: start; min-height: 0; padding: 7px 10px 9px; font-size: 1.125rem; }
+  [data-text="easy"] .lineup .tile-label { display: block; font-size: .9rem; font-weight: 400; }
+  [data-text="easy"] .lineup .tile-mark { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 1.3rem; }
+  [data-text="easy"] .lineup :is(.tile-value, .tile-also) { grid-column: 1; }
+  [data-text="easy"] :is(.tile-long, .tile-xlong, .tile-arc) .tile-value { font-size: inherit; }
+  [data-text="easy"] .tile .v-full { position: static; width: auto; height: auto; clip: auto; white-space: normal; }
+  [data-text="easy"] .tile .v-short, [data-text="easy"] .k-tip { display: none; }
+}
+
+/* ---------------------------------------------------------------- plain background
+   For anyone the bright city is too much for. The artwork is hidden, never altered. */
+[data-background="plain"] :is(body, .scene) { background: var(--plum); }
+[data-background="plain"] :is(.cape-art, .title-art) { display: none; }
+[data-background="plain"] .sheet { background: var(--manila); }
+@media (min-width: 73.75em) {
+  [data-background="plain"] :is(.masthead, main, .colophon) { margin-left: auto; margin-right: auto; }
+  [data-background="plain"] .tagline { padding: 0; }
+  [data-background="plain"] .icon-button { border-color: rgba(228, 204, 147, .45); }
+  [data-background="plain"] :is(.deco-web, .deco-spider .thread, .deco-spider ellipse, .deco-spider circle, .deco-spider .legs, .deco-crown .crown path, .deco-crown .shard) { stroke: var(--manila-edge); }
+}

@@ -50,6 +50,7 @@
     <button type="button" class="icon-button" data-open="help">How to play</button>
     <button type="button" class="icon-button" data-open="stats">Stats</button>
     <button type="button" class="icon-button" data-open="db">Cape database</button>
+    <button type="button" class="icon-button" data-open="display">Display</button>
   </nav>
 </header>
 
@@ -172,6 +173,17 @@
   </p>
 </dialog>
 
+<dialog id="dialog-display" class="memo memo-display" closedby="any" aria-labelledby="display-title">
+  <form method="dialog" class="memo-close"><button aria-label="Close">Close</button></form>
+  <h2 id="display-title">Display</h2>
+  <div id="display-options"></div>
+  <div class="display-sample" aria-hidden="true">
+    <div class="tile tile-match"><span class="tile-mark">✓</span><span class="tile-value">Villain</span></div>
+    <div class="tile tile-near"><span class="tile-mark">≈</span><span class="tile-value">Striker</span></div>
+    <div class="tile tile-miss"><span class="tile-mark">✗</span><span class="tile-value">Alive</span></div>
+  </div>
+  <p class="display-note">Changes show straight away and are remembered in this browser.</p>
+</dialog>
 <dialog id="dialog-db" class="memo memo-help memo-db" closedby="any" aria-labelledby="db-title">
   <form method="dialog" class="memo-close"><button aria-label="Close">Close</button></form>
   <h2 id="db-title">Cape database</h2>

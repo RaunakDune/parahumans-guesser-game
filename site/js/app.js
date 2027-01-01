@@ -64,19 +64,30 @@ const COLOUR_WORDS = {
 };
 const colourWord = (result) => COLOUR_WORDS[store.data.blueOrange ? "blueOrange" : "standard"][result];
 
-// Colour-blind mode: one setting for the tiles, the archive calendar, the help text and the shared squares.
-// It is offered above the guesses and again with the result.
-function applyColours() {
-  document.documentElement.dataset.colours = store.data.blueOrange ? "blue-orange" : "standard";
+// Display settings, kept in this browser. Each one sets an attribute on <html> that the stylesheet answers to.
+// All three are in the Display window; colour-blind mode is also offered above the guesses and with the result.
+const DISPLAY = [
+  { key: "blueOrange", attr: "colours", on: "blue-orange", label: "Colour-blind mode", note: "Blue, white and orange instead of green, yellow and red, here and in your shared result." },
+  { key: "easyText", attr: "text", on: "easy", label: "Easier-to-read text", note: "A plainer, larger font. Each guess takes up more room." },
+  { key: "plainBackground", attr: "background", on: "plain", label: "Plain background", note: "One dark colour instead of the city. Hides the artwork." },
+];
+
+function applyDisplay() {
+  for (const d of DISPLAY) document.documentElement.dataset[d.attr] = store.data[d.key] ? d.on : "standard";
   document.querySelectorAll("[data-colour-word]").forEach((el) => { el.textContent = colourWord(el.dataset.colourWord); });
   fillValues();
 }
 
-function colourOption(id, label) {
-  return h("label", { class: "colour-option" },
-    h("input", { type: "checkbox", id, checked: Boolean(store.data.blueOrange),
-      onchange: (e) => { store.data.blueOrange = e.target.checked; store.save(); applyColours(); render(); } }),
-    label);
+function displayOption(key, id, ...label) {
+  return h("label", { class: "display-option" },
+    h("input", { type: "checkbox", id, checked: Boolean(store.data[key]),
+      onchange: (e) => { store.data[key] = e.target.checked; store.save(); applyDisplay(); render(); } }),
+    h("span", {}, label));
+}
+
+function fillDisplay() {
+  $("#display-options").replaceChildren(...DISPLAY.map((d) =>
+    displayOption(d.key, `display-${d.attr}`, h("strong", {}, d.label), h("small", {}, d.note))));
 }
 // Redaction bars have a fixed width per clue so their length never hints at the answer.
 const BAR_WIDTH = { disposition: 8, type: 9, gender: 7, status: 6, team: 13, power: 9 };
@@ -170,9 +181,10 @@ async function load() {
 // Another open tab saved something: pick it up, and redraw only if it changed the file on show.
 function syncTabs() {
   const snapshot = () => JSON.stringify(currentPuzzle().progress);
-  const before = snapshot(), colours = Boolean(store.data.blueOrange);
+  const before = snapshot(), display = () => DISPLAY.map((d) => Boolean(store.data[d.key])).join();
+  const shown = display();
   store.sync();
-  if (Boolean(store.data.blueOrange) !== colours) { applyColours(); render(); }
+  if (display() !== shown) { applyDisplay(); render(); }
   else if (snapshot() !== before) render();
 }
 
@@ -903,6 +915,7 @@ function renderLineup(puzzle) {
         const also = extra.length ? `also ${extra.join(", ")}` : "";
         return h("td", { role: "cell" },
           h("div", { class: `tile tile-${result}${size}`, title: `${clue.label}: ${value.replace(/\u200b/g, "")}${also ? `, ${also}` : ""} (${tileWord(clue.field, result, guess, answer)})` },
+            h("span", { class: "tile-label", "aria-hidden": "true" }, clue.label),
             h("span", { class: "tile-mark" + (clue.field === "arc" && arcDirection(guess, answer) ? " tile-mark-arrow" : ""), "aria-hidden": "true" }, tileMark(clue.field, result, guess, answer)),
             h("span", { class: "tile-value" }, fullAndShort(value, shortValue(clue.field, value))),
             also ? h("span", { class: "tile-also" },
@@ -962,7 +975,7 @@ function guessArea(puzzle) {
       progress.done ? "" : `${left} ${left === 1 ? "guess" : "guesses"} left`));
   } else if (progress.g.length) {
     parts.push(h("div", { class: "meter" }, h("span", {}, `${progress.g.length} ${progress.g.length === 1 ? "guess" : "guesses"} so far`),
-      colourOption("colour-blind-mode", "Colour-blind mode")));
+      displayOption("blueOrange", "colour-blind-mode", "Colour-blind mode")));
   }
   if (mode === "lineup" && !progress.done) parts.push(revealControl(puzzle));
   return parts;
@@ -1102,7 +1115,7 @@ function renderReport(puzzle) {
       h("a", { class: "button", href: wiki, target: "_blank", rel: "noopener" }, "Look them up on the Worm Wiki"),
       toast),
     puzzle.kind === "practice" ? null
-      : colourOption("share-blue-orange", "Colour-blind mode: blue, white and orange, here and in your shared result"),
+      : displayOption("blueOrange", "share-blue-orange", "Colour-blind mode: blue, white and orange, here and in your shared result"),
     agentsRecord(puzzle),
     puzzle.kind === "practice" ? null : h("p", { class: "next-file", id: "next-file" }, nextFileText()));
 }
@@ -1303,6 +1316,7 @@ function wireChrome() {
   document.querySelectorAll("[data-open]").forEach((btn) => btn.addEventListener("click", () => {
     const which = btn.dataset.open;
     if (which === "stats") openStats();
+    if (which === "display") fillDisplay();
     if (which === "help") showHelpPage(1);
     if (which === "db") { fillDatabase(); showPage("db", 1); }
     openDialog($(`#dialog-${which}`));
@@ -1507,7 +1521,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest?.("#detail-pop
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetail(); });
 
 function fillHelp() {
-  applyColours();
+  applyDisplay();
   const ready = game.capes.filter((c) => c.complete).length;
   $("#beta-ready").textContent = `${ready}`;
   $("#beta-total").textContent = `${game.capes.length} capes`;
