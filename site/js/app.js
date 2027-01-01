@@ -512,7 +512,6 @@ function render() {
     renderHead(puzzle),
     renderSubject(puzzle),
     ...body,
-    puzzle.progress.done ? renderStamp(puzzle) : null,
   ].filter(Boolean));
   after.replaceChildren(...(puzzle.progress.done ? [renderReport(puzzle)] : []));
   state.fresh = null;
@@ -809,7 +808,8 @@ function renderSubject(puzzle) {
     h("p", { class: "subject-name" },
       progress.done
         ? h("span", { class: "reveal-text" + (state.fresh?.stamp ? " is-fresh" : "") }, answer.name)
-        : redaction(12, "Subject's name, hidden")));
+        : redaction(12, "Subject's name, hidden")),
+    progress.done ? renderStamp(puzzle) : null);
 }
 
 function redaction(chars, label) {

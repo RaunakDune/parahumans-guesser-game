@@ -327,6 +327,7 @@ button.day-started { border: 2px solid var(--near-line); }
 }
 
 .subject {
+  position: relative;   /* the stamp is placed from here, so it never covers the links above */
   display: flex;
   align-items: baseline;
   gap: 12px;
@@ -530,8 +531,8 @@ button.day-started { border: 2px solid var(--near-line); }
 /* ---------------------------------------------------------------- stamp */
 .stamp {
   position: absolute;
-  top: 92px;
-  right: 22px;
+  top: 17px;
+  right: -6px;
   z-index: 3;
   pointer-events: none;
   font-family: var(--display);
@@ -741,7 +742,7 @@ dialog.memo:modal { overscroll-behavior: contain; }
   .clue { grid-template-columns: 1.5ch 9.5ch 1fr; gap: 8px; }
   .clue-label { font-size: var(--s-1); line-height: 1.2; }
   .tab { font-size: var(--s1); padding: 9px 13px 7px; }
-  .stamp { top: 132px; right: 8px; font-size: 2.1rem; }
+  .stamp { top: 9px; right: -6px; font-size: 2.1rem; }
   .lineup-scroll { margin: 0 -16px; padding: 0 16px; }
   .stat-row { grid-template-columns: repeat(2, 1fr); }
   .report { padding: 18px 16px; }
