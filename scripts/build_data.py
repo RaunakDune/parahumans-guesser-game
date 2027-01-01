@@ -505,16 +505,17 @@ def assign_ids_and_groups(capes: list[dict]) -> None:
         cape["group"] = root(cape["id"])
 
 
-# Types so rare that naming one in the power description all but names the cape.
-GIVEAWAY_TYPES = {"Endbringer"}
+# Types rare enough that naming one in the power description narrows the answer to a few capes.
+GIVEAWAY_TYPES = {"Endbringer", "Case 53"}
 
 
 def scrub_description(cape: dict) -> str:
     """Hide the cape's own names, and a giveaway type, inside its power description."""
     text = cape["description"]
     names = [cape["name"], *cape["aliases"], cape["civilian"]]
-    if cape.get("type") in GIVEAWAY_TYPES:
-        names.append(cape["type"])
+    if cape.get("type") in GIVEAWAY_TYPES:       # the whole phrase only, so "in this case" stays readable
+        phrase = r"[\s-]*".join(re.escape(w) for w in cape["type"].split())
+        text = re.sub(rf"(?i)\b{phrase}s?\b", "▇▇▇▇", text)
     words = set()
     for n in names:
         if not n:

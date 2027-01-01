@@ -55,12 +55,15 @@ class Helpers(unittest.TestCase):
 
 
 class GiveawayTypes(unittest.TestCase):
-    def test_endbringer_is_hidden_only_for_endbringers(self):
+    def test_type_is_hidden_only_for_capes_of_that_type(self):
         def out(kind, text):
             return bd.scrub_description({"name": "Test", "aliases": [], "civilian": "", "type": kind, "description": text})
         self.assertEqual(out("Endbringer", "Flies. Endbringer-typical durability."), "Flies. ▇▇▇▇-typical durability.")
         self.assertEqual(out("Endbringer", "Like other Endbringers"), "Like other ▇▇▇▇")
         self.assertEqual(out("Human", "Predicts Endbringer attacks"), "Predicts Endbringer attacks")
+        self.assertEqual(out("Case 53", "Case 53, is made of metal"), "▇▇▇▇, is made of metal")
+        self.assertEqual(out("Case 53", "Leads other case-53s, in case of trouble"), "Leads other ▇▇▇▇, in case of trouble")
+        self.assertEqual(out("Human", "Hunts Case 53 capes"), "Hunts Case 53 capes")
 
 
 class Arcs(unittest.TestCase):
