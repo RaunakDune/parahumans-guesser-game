@@ -54,6 +54,15 @@ class Helpers(unittest.TestCase):
         self.assertEqual(out("Ash", "Ashes fall in a flash, washing out"), "▇▇▇▇ fall in a flash, washing out")
 
 
+class GiveawayTypes(unittest.TestCase):
+    def test_endbringer_is_hidden_only_for_endbringers(self):
+        def out(kind, text):
+            return bd.scrub_description({"name": "Test", "aliases": [], "civilian": "", "type": kind, "description": text})
+        self.assertEqual(out("Endbringer", "Flies. Endbringer-typical durability."), "Flies. ▇▇▇▇-typical durability.")
+        self.assertEqual(out("Endbringer", "Like other Endbringers"), "Like other ▇▇▇▇")
+        self.assertEqual(out("Human", "Predicts Endbringer attacks"), "Predicts Endbringer attacks")
+
+
 class Arcs(unittest.TestCase):
     def test_user_rules(self):
         P = bd.parse_first_seen

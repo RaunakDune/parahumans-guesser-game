@@ -761,7 +761,7 @@ function powerTextNodes(cape) {
   const text = [];
   pieces.forEach((piece, i) => {
     text.push(piece);
-    if (i < pieces.length - 1) text.push(redaction(7, "a name, blacked out"));
+    if (i < pieces.length - 1) text.push(redaction(7, "blacked out"));
   });
   return text;
 }
