@@ -304,10 +304,12 @@ function display(field, cape) {
 
 // Power file hint: the main class plus the secondary ones from "Hybrid / sub-ratings",
 // e.g. "Breaker" with "also Changer, Blaster, Striker and Mover" underneath.
+const subRatings = (cape) => cape.power ? (cape.hybrid || []).filter((x) => x && x !== cape.power) : [];
+
 function powerWithSubRatings(cape) {
   const main = display("power", cape);
-  const extra = (cape.hybrid || []).filter((x) => x && x !== cape.power);
-  if (!cape.power || !extra.length) return main;
+  const extra = subRatings(cape);
+  if (!extra.length) return main;
   const list = extra.length === 1 ? extra[0] : `${extra.slice(0, -1).join(", ")} and ${extra.at(-1)}`;
   return [main, h("span", { class: "also" }, `also ${list}`)];
 }
@@ -836,10 +838,16 @@ function renderLineup(puzzle) {
         // Long values step down a size so they fit the fixed tile height.
         const size = clue.field === "arc" && /( Arc \d+| Eclipse)$/.test(value) ? " tile-arc"   // "Worm Arc 14" stays on one line
           : total > 20 || longest > 10 ? " tile-xlong" : longest > 8 ? " tile-long" : "";
+        // The guess's other classes, so an amber tile can be worked out. It never says which one is shared.
+        const extra = clue.field === "power" ? subRatings(guess) : [];
+        const also = extra.length ? `also ${extra.join(", ")}` : "";
         return h("td", { role: "cell" },
-          h("div", { class: `tile tile-${result}${size}`, title: `${clue.label}: ${value.replace(/\u200b/g, "")} (${tileWord(clue.field, result, guess, answer)})` },
+          h("div", { class: `tile tile-${result}${size}`, title: `${clue.label}: ${value.replace(/\u200b/g, "")}${also ? `, ${also}` : ""} (${tileWord(clue.field, result, guess, answer)})` },
             h("span", { class: "tile-mark" + (clue.field === "arc" && arcDirection(guess, answer) ? " tile-mark-arrow" : ""), "aria-hidden": "true" }, tileMark(clue.field, result, guess, answer)),
             h("span", { class: "tile-value" }, fullAndShort(value, shortValue(clue.field, value))),
+            also ? h("span", { class: "tile-also" },
+              h("span", { class: "v-full" }, ` ${also}`),
+              h("span", { class: "v-short", "aria-hidden": "true" }, extra.map((x) => h("span", { class: "tile-also-one" }, `+ ${x}`)))) : "",
             h("span", { class: "sr-only" }, `, ${tileWord(clue.field, result, guess, answer)}`)));
       }));
   });
@@ -1357,11 +1365,15 @@ const DETAIL_INTROS = {
   disposition: "which side they ended up on",
   status: "where things stand at the end of Ward",
   team: "the last team they belonged to",
-  power: "their main power class, which turns amber if your guess and the answer share any class",
+  power: "their main power class, with any sub-ratings in smaller text below it",
   arc: "the arc where they first appear, in story order",
 };
 
-// One sentence explaining a Lineup detail and its possible values (How to play + column headings).
+const DETAIL_NOTES = {
+  power: "Green indicates matching main classes only, sub-ratings may differ. Yellow indicates all other matching conditions.",
+};
+
+// A short explanation of a Lineup detail and its possible values (How to play + column headings).
 function detailText(field) {
   const answers = game.capes.filter((c) => c.complete);
   const clue = game.clues.find((c) => c.field === field) || { field };
@@ -1381,7 +1393,8 @@ function detailText(field) {
       // "Other (Entity/AI)" already has brackets: the note takes their place
       text = values.map((v) => (note(v) ? `${v.replace(/\s*\(.*\)$/, "")} (${note(v)})` : v)).join(", ");
     }
-    return intro ? `${intro[0].toUpperCase()}${intro.slice(1)}: ${text}.` : `${text}.`;
+    const note = DETAIL_NOTES[clue.field] ? ` ${DETAIL_NOTES[clue.field]}` : "";
+    return (intro ? `${intro[0].toUpperCase()}${intro.slice(1)}: ${text}.` : `${text}.`) + note;
   }
 }
 

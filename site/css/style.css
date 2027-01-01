@@ -457,9 +457,12 @@ button.day-started { border: 2px solid var(--near); }
 .ruled-out s { color: var(--ink); text-decoration-thickness: 2px; text-decoration-color: var(--stamp-red); }
 
 /* ---------------------------------------------------------------- lineup grid */
-.lineup { width: 100%; min-width: 43rem; border-collapse: collapse; margin: 12px 0 0; font-size: var(--s-1); table-layout: fixed; }
-.lineup th { text-align: left; font-family: var(--display); font-weight: 500; font-size: var(--s0); line-height: 1.05; color: var(--ink-soft); padding: 0 4px 6px; vertical-align: bottom; }
-.lineup th:first-child { width: 19%; }
+/* Each row is a grid, so its seven tiles always share one height, even when a guess lists several classes. */
+.lineup { display: block; width: 100%; min-width: 43rem; margin: 12px 0 0; font-size: var(--s-1); }
+.lineup thead, .lineup tbody { display: block; }
+.lineup tr { display: grid; grid-template-columns: 19% repeat(7, minmax(0, 1fr)); }
+.lineup thead tr { align-items: end; }
+.lineup th { text-align: left; font-family: var(--display); font-weight: 500; font-size: var(--s0); line-height: 1.05; color: var(--ink-soft); padding: 0 4px 6px; }
 .th-info { all: unset; display: inline-block; padding: 4px 0; min-block-size: 24px; box-sizing: border-box; cursor: pointer; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .th-info:hover, .th-info[aria-expanded=true] { color: var(--ink); }
 
@@ -467,7 +470,8 @@ button.day-started { border: 2px solid var(--near); }
   border: 1px solid var(--manila-edge, #b89a5c); border-radius: 3px; box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
   font-size: var(--s-1); line-height: 1.45; }
 .detail-pop strong { font-family: var(--display); font-weight: 800; }
-.lineup td { padding: 3px; vertical-align: top; }
+.lineup td { padding: 3px; }
+.lineup td:not(.who) { display: grid; }
 .lineup td.who { font-family: var(--display); font-weight: 800; font-size: var(--s1); line-height: 1.05; padding-top: 8px; overflow-wrap: anywhere; }
 .who-aka { display: block; margin-top: 3px; font-family: var(--display); font-weight: 500; font-size: .62em; line-height: 1.15; color: var(--ink-soft); }
 .who-note { display: block; margin-top: 4px; font-family: var(--type); font-weight: 400; font-style: italic; font-size: .72rem; color: var(--stamp-red); }
@@ -476,7 +480,7 @@ button.day-started { border: 2px solid var(--near); }
   display: flex;
   flex-direction: column;
   gap: 2px;
-  height: 68px;          /* every tile the same size, whatever it says */
+  min-height: 68px;      /* one size for every tile; only a guess with several power classes makes its row taller */
   overflow: hidden;
   padding: 6px 6px 5px;
   border-radius: 2px;
@@ -509,6 +513,8 @@ button.day-started { border: 2px solid var(--near); }
 .tile-long .tile-value { font-size: .82em; line-height: 1.1; }
 .tile-xlong .tile-value { font-size: .7em; line-height: 1.05; }
 .tile-arc .tile-value { white-space: nowrap; font-size: .9em; letter-spacing: -.01em; }
+.tile-also { font-size: .8rem; line-height: 1.1; letter-spacing: .01em; }   /* a guess's other power classes */
+.tile-also-one { display: block; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- stamp */
 .stamp {
@@ -712,7 +718,6 @@ dialog.memo:modal { overscroll-behavior: contain; }
   .clue-label { font-size: var(--s-1); line-height: 1.2; }
   .tab { font-size: var(--s1); padding: 9px 13px 7px; }
   .stamp { top: 132px; right: 8px; font-size: 2.1rem; }
-  .lineup th:first-child { width: 26%; }
   .lineup-scroll { margin: 0 -16px; padding: 0 16px; }
   .stat-row { grid-template-columns: repeat(2, 1fr); }
   .report { padding: 18px 16px; }
@@ -742,7 +747,7 @@ dialog.memo:modal { overscroll-behavior: contain; }
    Below 48.45em (about 775px) the seven-column table no longer fits and had to be scrolled
    sideways. There, each guess becomes a name line with its seven tiles underneath and the
    notes fold behind one line; on phones (35em) headings and some values also shorten. Keep the width in
-   step with NARROW in app.js. Wider screens keep the table exactly as before. */
+   step with NARROW in app.js. Wider screens show one line per guess. */
 .v-short, .notes-toggle { display: none; }
 @media (max-width: 48.45em) {
 
@@ -757,16 +762,15 @@ dialog.memo:modal { overscroll-behavior: contain; }
   .clues.is-folded { display: none; }
 
   .lineup-scroll { overflow: visible; margin: 0; padding: 0; }
-  .lineup { display: block; min-width: 0; margin-top: 8px; }
-  .lineup thead, .lineup tbody { display: block; }
-  .lineup tr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 3px; }
+  .lineup { min-width: 0; margin-top: 8px; }
+  .lineup tr { grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 3px; }
   .lineup thead th:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .lineup th { width: auto; padding: 0 0 2px; font-size: .8rem; overflow-wrap: anywhere; }
+  .lineup th { padding: 0 0 2px; font-size: .8rem; overflow-wrap: anywhere; }
   .lineup td { padding: 0; }
   .lineup td.who { grid-column: 1 / -1; padding: 10px 0 4px; font-size: var(--s0); }
   .who-aka { display: inline; margin-left: 6px; font-size: .8em; }
   .who-note { display: inline; margin-left: 6px; }
-  .tile { height: 62px; padding: 5px 4px 4px; gap: 2px; font-size: .9rem; line-height: 1.05; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+  .tile { min-height: 62px; padding: 5px 4px 4px; gap: 2px; font-size: .9rem; line-height: 1.05; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
   .tile-long .tile-value { font-size: .92em; }
   .tile-xlong .tile-value { font-size: .8em; }
   .notes-toggle { align-items: baseline; }
@@ -775,14 +779,16 @@ dialog.memo:modal { overscroll-behavior: contain; }
 @media (max-width: 35em) {   /* phones: shortened headings and values, smaller tiles */
   .v-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .v-short { display: inline; }
-  .tile { height: 58px; padding: 4px 3px 3px; gap: 1px; font-size: .78rem; line-height: 1; }
+  .tile { min-height: 58px; padding: 4px 3px 3px; gap: 1px; font-size: .78rem; line-height: 1; }
   .tile-mark { font-size: .72rem; }
   .tile-long .tile-value, .tile-xlong .tile-value { font-size: .7rem; line-height: 1; }   /* 11px: the smallest text on the site */
+  .tile-also { font-size: .7rem; line-height: 1.05; letter-spacing: 0; }
 }
 @media (max-width: 22.5em) {   /* 360px and below: every pixel of width goes to the tiles */
   .sheet { padding-left: 10px; padding-right: 10px; }
   .lineup tr { column-gap: 2px; }
   .tile { padding: 4px 2px 3px; font-size: .7rem; }
+  .tile-also-one { word-spacing: -.12em; letter-spacing: -.015em; }
 }
 
 /* ---------------------------------------------------------------- artwork
