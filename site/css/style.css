@@ -270,6 +270,14 @@ main:has(.loading) ~ .colophon { visibility: hidden; }
 }
 .file-title { margin: 0; font-weight: 700; font-size: var(--s0); }
 .file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Archived files: step between days. Text links, so the boxed buttons above keep their weight. */
+.day-nav { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; margin-bottom: -4px; }
+.day-nav .button { border: 0; padding: 4px 0; min-block-size: 24px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.day-nav .button:hover { text-decoration-thickness: 2px; }
+.day-nav .button:disabled { opacity: .35; cursor: default; text-decoration: none; }
+.day-nav > :last-child { margin-left: auto; }        /* "Next unplayed", or the note that every file is closed */
+.day-nav-done { font-size: var(--s-1); color: var(--ink-soft); }
+@media (pointer: coarse) { .day-nav .button { padding: 9px 0; } }
 .back-today { box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
 .back-today:hover { color: var(--sodium-soft); }
 .file-date { font-weight: 400; color: var(--ink-soft); }

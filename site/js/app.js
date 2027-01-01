@@ -703,6 +703,43 @@ function pickFile(value) {
   render();
 }
 
+const fileDate = (n) => shortDate(dateOfPuzzle(game.config.launch, n));
+
+// Opens a daily file by number: today's own file, or an archived one.
+function openFile(n) {
+  pickFile(n === today ? "today" : `archive:${n}`);
+  announce(`${MODES[state.mode].file}, file ${n}, ${fileDate(n)}${n === today ? ", today" : ""}.`);
+}
+
+// "Next unplayed": with a mouse, the cursor goes to the guess box (see guessForm). On touch screens that
+// would open the keyboard, so focus waits on the Archive button instead.
+function playFile(n) {
+  document.activeElement?.blur();
+  openFile(n);
+  if (matchMedia("(hover: none)").matches) $("#archive-open")?.focus({ preventScroll: true });
+}
+
+// The next file after this one that isn't closed yet, or else the earliest one before it.
+function nextUnplayed(mode, from) {
+  const open = (n) => !store.data.progress?.[mode]?.[n]?.done;
+  for (let n = from + 1; n <= today; n++) if (open(n)) return n;
+  for (let n = 1; n < from; n++) if (open(n)) return n;
+  return null;
+}
+
+// Archived files only: step a day at a time, or skip to the next file you haven't closed.
+function renderDayNav(puzzle) {
+  const n = puzzle.number, unplayed = nextUnplayed(puzzle.mode, n);
+  const go = (id, label, to, open = openFile) => h("button", {
+    type: "button", id, class: "button button-small", disabled: to < 1,
+    title: to >= 1 ? `File #${to} (${fileDate(to)})` : null, onclick: () => open(to),
+  }, label);
+  return h("div", { class: "day-nav", role: "group", "aria-label": "Move between daily files" },
+    go("day-prev", "◂ Previous day", n - 1),
+    go("day-next", "Next day ▸", n + 1),
+    unplayed ? go("day-unplayed", `Next unplayed: #${unplayed}`, unplayed, playFile) : h("span", { class: "day-nav-done" }, "Every file closed"));
+}
+
 function renderHead(puzzle) {
   // Today / Archive / Practice buttons; the archive opens a calendar (see openArchive).
   const button = (id, label, onclick, extra = {}) =>
@@ -717,9 +754,10 @@ function renderHead(puzzle) {
     h("p", { class: "file-title" },
       `${MODES[puzzle.mode].file}, `,
       puzzle.kind === "practice" ? "practice file" : `file ${String(puzzle.number).padStart(4, "0")}`,
-      puzzle.kind === "archive" ? h("span", { class: "file-date" }, ` (${shortDate(dateOfPuzzle(game.config.launch, puzzle.number))})`) : null),
+      puzzle.kind === "archive" ? h("span", { class: "file-date" }, ` (${fileDate(puzzle.number)})`) : null),
     h("div", { class: "file-actions" }, actions),
   ];
+  if (puzzle.kind === "archive") kids.push(renderDayNav(puzzle));
   if (puzzle.kind === "practice") {
     const p = state.practice[puzzle.mode];
     const series = h("select", {
@@ -1020,9 +1058,14 @@ function renderReport(puzzle) {
     : progress.revealed
       ? `Answer revealed after ${progress.g.length} ${progress.g.length === 1 ? "guess" : "guesses"}.${tomorrow}`
       : `Out of guesses.${tomorrow}`;
+  // After an archived file, the next one to play is a click away.
+  const unplayed = puzzle.kind === "archive" ? nextUnplayed(puzzle.mode, puzzle.number) : null;
+  const onward = unplayed && h("button", { type: "button", class: "button button-primary",
+    onclick: () => { playFile(unplayed); document.querySelector(".tabs")?.scrollIntoView({ block: "start" }); } },
+    `Play next unplayed: #${unplayed} (${fileDate(unplayed)})`);
   const next = puzzle.kind === "practice"
     ? h("button", { type: "button", class: "button button-primary", onclick: newPractice }, "Open another practice file")
-    : h("button", { type: "button", class: "button button-primary", onclick: () => share(puzzle, toast) }, "Share result");
+    : h("button", { type: "button", class: `button${onward ? "" : " button-primary"}`, onclick: () => share(puzzle, toast) }, "Share result");
 
   return h("article", { class: "report", "aria-labelledby": "report-name" },
     h("p", { class: "aka" }, result),
@@ -1031,6 +1074,7 @@ function renderReport(puzzle) {
     h("dl", { class: "facts" }, facts.map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
     answer.description ? h("p", { class: "report-power" }, answer.description) : null,
     h("div", { class: "report-actions" },
+      onward,
       next,
       h("a", { class: "button", href: wiki, target: "_blank", rel: "noopener" }, "Look them up on the Worm Wiki"),
       toast),
