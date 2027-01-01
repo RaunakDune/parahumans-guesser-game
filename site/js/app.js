@@ -65,7 +65,7 @@ const COLOUR_WORDS = {
 const colourWord = (result) => COLOUR_WORDS[store.data.blueOrange ? "blueOrange" : "standard"][result];
 
 // Display settings, kept in this browser. Each one sets an attribute on <html> that the stylesheet answers to.
-// All three are in the Display window; colour-blind mode is also offered above the guesses and with the result.
+// All three are in the Display & Accessibility window; colour-blind mode is also offered above the guesses and with the result.
 const DISPLAY = [
   { key: "blueOrange", attr: "colours", on: "blue-orange", label: "Colour-blind mode", note: "Blue, white and orange instead of green, yellow and red, here and in your shared result." },
   { key: "easyText", attr: "text", on: "easy", label: "Easier-to-read text", note: "A plainer, larger font. Each guess takes up more room." },

@@ -119,7 +119,7 @@ scripts/build_data.py           spreadsheet -> site/data/game.json
 site/                           the static website that gets published
   index.html, css/, js/
   assets/                       art, favicon, social preview image
-  fonts/                        Big Shoulders Display, Courier Prime and Bowlby One SC (SIL Open Font License)
+  fonts/                        Big Shoulders Display, Courier Prime, Bowlby One SC and Atkinson Hyperlegible Next (SIL Open Font License)
 tests/                          checks for the data pipeline
 scripts/stamp_assets.py         version codes on script and style links (deploy only)
 .github/workflows/deploy.yml    build and publish on every push

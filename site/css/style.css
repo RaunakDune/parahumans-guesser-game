@@ -195,7 +195,7 @@ cite { font-style: italic; }
   align-self: end;
 }
 /* The logo has the first row to itself. Below this width the buttons no longer fit beside the welcome line. */
-@media (max-width: 700px) {
+@media (max-width: 73.74em) {
   .masthead { grid-template-columns: 1fr; }
   .masthead-actions { grid-column: 1; grid-row: auto; margin-top: 14px; }
 }
@@ -887,10 +887,7 @@ dialog.memo:modal { overscroll-behavior: contain; }
 }
 @media (forced-colors: active) { .scene, .title-art, .cape-art::before { background-image: none; } }
 
-@media (max-width: 27em) { .masthead-actions { gap: 6px; } .icon-button { padding-left: 8px; padding-right: 8px; } }   /* four buttons on one line */
-@media (max-width: 21.5em) { .icon-button { font-size: 1.05rem; } }
-
-/* ---------------------------------------------------------------- display window */
+/* ---------------------------------------------------------------- display & accessibility window */
 .memo-display { width: min(460px, calc(100vw - 24px)); }
 #display-options { display: grid; gap: 12px; }
 .memo-display .display-option { align-items: flex-start; gap: 12px; font-size: var(--s0); color-scheme: light; }
@@ -925,6 +922,7 @@ dialog.memo:modal { overscroll-behavior: contain; }
 [data-text="easy"] .beta { font-size: .875rem; }
 @media (max-width: 35em) {
   [data-text="easy"] .clue { grid-template-columns: 1.1em 5.9em 1fr; gap: 8px; }
+  [data-text="easy"] .icon-button { padding: 6px 10px; font-size: 1.1rem; }
   [data-text="easy"] .clue-value .hint { display: inline-block; margin-left: 0; }
   [data-text="easy"] .db-table { font-size: .95rem; }
   [data-text="easy"] .db-table :is(th, td) { padding: 4px 3px; white-space: normal; }
