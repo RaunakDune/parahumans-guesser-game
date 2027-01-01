@@ -59,6 +59,8 @@
   --match: #2f6b3b;
   --near: #a8650a;
   --miss: #8f2a22;
+  --on-near: #fff; --on-miss: #fff;       /* text on those two */
+  --near-line: var(--near);                /* "in progress" outline in the calendar */
 
   --display: "Big Shoulders", "Big Shoulders Stand-in", "Arial Narrow", "Roboto Condensed", sans-serif-condensed, sans-serif;
   --type: "Courier Prime", "Courier New", Courier, monospace;
@@ -299,15 +301,15 @@ button.day:hover { filter: brightness(1.05); transform: translateY(-1px); }
 .day-off .day-num { font-weight: 500; }
 .day-blank { visibility: hidden; }
 button.day-solved { background: var(--match); border-color: var(--match); color: #fff; }
-button.day-revealed, button.day-unsolved { background: var(--miss); border-color: var(--miss); color: #fff; }
-button.day-started { border: 2px solid var(--near); }
+button.day-revealed, button.day-unsolved { background: var(--miss); border-color: var(--miss); color: var(--on-miss); }
+button.day-started { border: 2px solid var(--near-line); }
 .day-today { box-shadow: inset 0 0 0 2px var(--manila-light), 0 0 0 3px var(--ink); }
 .day[aria-current=true]::after { content: ""; position: absolute; left: 25%; right: 25%; bottom: 4px; height: 3px; border-radius: 2px; background: currentColor; }
 .archive-key { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--s-1); color: var(--ink-soft); }
 .archive-key .k::before { content: ""; display: inline-block; width: .8em; height: .8em; margin-right: 5px; vertical-align: -1px; border-radius: 2px; }
 .archive-key .k-solved::before { background: var(--match); }
 .archive-key .k-revealed::before, .archive-key .k-unsolved::before { background: var(--miss); }
-.archive-key .k-started::before { border: 2px solid var(--near); width: calc(.8em - 4px); height: calc(.8em - 4px); }
+.archive-key .k-started::before { border: 2px solid var(--near-line); width: calc(.8em - 4px); height: calc(.8em - 4px); }
 @media (max-width: 560px) { .day-file { display: none; } .archive-grid { gap: 4px; } .day-num { font-size: var(--s0); } }
 .file-pick { display: flex; align-items: baseline; gap: 8px; font-size: var(--s-1); }
 .file-pick label { color: var(--ink-soft); }
@@ -449,7 +451,7 @@ button.day-started { border: 2px solid var(--near); }
 .button:disabled { opacity: .45; cursor: not-allowed; }
 .form-error { color: var(--stamp-red); margin: 6px 0 0; font-size: var(--s-1); min-height: 1.2em; }
 
-.meter { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; font-size: var(--s-1); color: var(--ink-soft); }
+.meter { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 6px 0 14px; font-size: var(--s-1); color: var(--ink-soft); }
 .meter-pips { display: flex; gap: 4px; }
 .pip { width: 14px; height: 14px; border: 2px solid var(--ink); border-radius: 50%; }
 .pip.is-used { background: var(--ink); }
@@ -504,8 +506,9 @@ button.day-started { border: 2px solid var(--near); }
 .tile-mark { font-weight: 700; font-size: var(--s0); line-height: 1; }
 .tile-mark-arrow { font-size: .8em; letter-spacing: 0; }
 .tile-match { background: var(--match); }
-.tile-near { background: var(--near); }
-.tile-miss { background: var(--miss); }
+.tile-near { background: var(--near); color: var(--on-near); }
+.tile-miss { background: var(--miss); color: var(--on-miss); }
+.tile-near .tile-mark:not(.tile-mark-arrow) { font-size: 1.35em; line-height: .74; }   /* ≈ is drawn smaller than ✓ and ✗ */
 .lineup-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: var(--s-1); color: var(--ink-soft); }
 .lineup-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 1px; vertical-align: -1px; }
 .lineup-legend .k-match::before { background: var(--match); }
@@ -522,7 +525,7 @@ button.day-started { border: 2px solid var(--near); }
 .tile-xlong .tile-value { font-size: .7em; line-height: 1.05; }
 .tile-arc .tile-value { white-space: nowrap; font-size: .9em; letter-spacing: -.01em; }
 .tile-also { font-size: .8rem; line-height: 1.1; letter-spacing: .01em; }   /* a guess's other power classes */
-.tile-also-one { display: block; white-space: nowrap; }
+.tile-also-one { display: block; }
 
 /* ---------------------------------------------------------------- stamp */
 .stamp {
@@ -552,6 +555,16 @@ button.day-started { border: 2px solid var(--near); }
   to   { transform: rotate(-9deg) scale(1); opacity: .82; }
 }
 
+/* ---------------------------------------------------------------- colour-blind mode
+   Blue for a match, white for close, orange for a miss: the same three as the shared squares. They stay apart
+   with every type of colour blindness, and in plain grey. White and orange get an outline against the paper. */
+[data-colours="blue-orange"] {
+  --match: #17559c; --near: #fffaf0; --miss: #e07b1a; --stamp-green: #17559c;
+  --on-near: var(--ink); --on-miss: var(--night); --near-line: var(--ink);
+}
+[data-colours="blue-orange"] :is(.tile-near, .tile-miss, .key-near, .key-miss) { box-shadow: inset 0 0 0 1.5px var(--ink); }
+[data-colours="blue-orange"] .lineup-legend :is(.k-near, .k-miss)::before { box-shadow: inset 0 0 0 1px var(--ink); }
+
 /* ---------------------------------------------------------------- after the game */
 .after:empty { display: none; }
 .after { margin-top: 22px; }
@@ -577,8 +590,11 @@ button.day-started { border: 2px solid var(--near); }
 .facts dd { margin: 0; }
 .report-power { margin: 0 0 18px; font-style: italic; color: var(--manila-light); max-width: 62ch; }
 .report-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.share-option { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 4px 0; max-width: 62ch; font-size: var(--s-1); cursor: pointer; }
-.share-option input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--sodium); }
+.colour-option { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-size: var(--s-1); cursor: pointer; }
+.colour-option input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.meter .colour-option { margin-left: auto; color: var(--ink); color-scheme: light; }
+.report .colour-option { margin-top: 12px; max-width: 62ch; }
+.report .colour-option input { accent-color: var(--sodium); }
 .agents-record { margin: 18px 0 4px; padding: 14px 16px; border: 1px dashed color-mix(in srgb, var(--manila) 45%, transparent); }
 .agents-record h3 { margin: 0 0 10px; font-family: var(--display); font-weight: 800; font-size: var(--s1); letter-spacing: .02em; color: var(--manila); }
 .record-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 18px; margin: 0; }
@@ -645,7 +661,7 @@ dialog.memo:modal { overscroll-behavior: contain; }
 .help-keys { list-style: none; padding-left: 0 !important; display: grid; gap: 8px; }
 .help-keys li { display: grid; grid-template-columns: 2.4em 1fr; gap: 8px; align-items: start; }
 .key { display: inline-flex; align-items: center; justify-content: center; min-height: 1.7em; border-radius: 2px; color: #fff; font-weight: 700; }
-.key-match { background: var(--match); } .key-near { background: var(--near); } .key-miss { background: var(--miss); }
+.key-match { background: var(--match); } .key-near { background: var(--near); color: var(--on-near); } .key-miss { background: var(--miss); color: var(--on-miss); }
 .key-arrow { background: var(--ink); font-size: .8em; }
 .help-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--manila-edge); }
 .help-nav .button:disabled { opacity: .35; cursor: default; }
@@ -796,7 +812,7 @@ dialog.memo:modal { overscroll-behavior: contain; }
   .sheet { padding-left: 10px; padding-right: 10px; }
   .lineup tr { column-gap: 2px; }
   .tile { padding: 4px 2px 3px; font-size: .7rem; }
-  .tile-also-one { word-spacing: -.12em; letter-spacing: -.015em; }
+  .tile-also-one { word-spacing: -.12em; letter-spacing: -.03em; }
 }
 
 /* ---------------------------------------------------------------- artwork

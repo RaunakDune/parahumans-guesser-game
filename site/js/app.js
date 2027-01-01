@@ -51,12 +51,33 @@ function fullAndShort(full, short) {
 const POWER_NOTE_AFTER = 6;
 const MARK = { match: "✓", near: "≈", miss: "✗" };
 const MARK_WORD = { match: "matches", near: "partly matches, sharing a power class", miss: "doesn't match" };
-// Squares in a shared result. The second set is easier to tell apart with colour blindness.
+// Squares in a shared result. Colour-blind mode uses the second set, and the same colours on the page.
 const SHARE_TILES = {
   standard: { match: "🟩", near: "🟨", miss: "🟥" },
   blueOrange: { match: "🟦", near: "⬜", miss: "🟧" },
 };
 const shareTiles = () => SHARE_TILES[store.data.blueOrange ? "blueOrange" : "standard"];
+// What the help text calls each colour.
+const COLOUR_WORDS = {
+  standard: { match: "Green", near: "Yellow", miss: "Red" },
+  blueOrange: { match: "Blue", near: "White", miss: "Orange" },
+};
+const colourWord = (result) => COLOUR_WORDS[store.data.blueOrange ? "blueOrange" : "standard"][result];
+
+// Colour-blind mode: one setting for the tiles, the archive calendar, the help text and the shared squares.
+// It is offered above the guesses and again with the result.
+function applyColours() {
+  document.documentElement.dataset.colours = store.data.blueOrange ? "blue-orange" : "standard";
+  document.querySelectorAll("[data-colour-word]").forEach((el) => { el.textContent = colourWord(el.dataset.colourWord); });
+  fillValues();
+}
+
+function colourOption(id, label) {
+  return h("label", { class: "colour-option" },
+    h("input", { type: "checkbox", id, checked: Boolean(store.data.blueOrange),
+      onchange: (e) => { store.data.blueOrange = e.target.checked; store.save(); applyColours(); render(); } }),
+    label);
+}
 // Redaction bars have a fixed width per clue so their length never hints at the answer.
 const BAR_WIDTH = { disposition: 8, type: 9, gender: 7, status: 6, team: 13, power: 9 };
 
@@ -149,9 +170,10 @@ async function load() {
 // Another open tab saved something: pick it up, and redraw only if it changed the file on show.
 function syncTabs() {
   const snapshot = () => JSON.stringify(currentPuzzle().progress);
-  const before = snapshot();
+  const before = snapshot(), colours = Boolean(store.data.blueOrange);
   store.sync();
-  if (snapshot() !== before) render();
+  if (Boolean(store.data.blueOrange) !== colours) { applyColours(); render(); }
+  else if (snapshot() !== before) render();
 }
 
 function poolFor(mode) {
@@ -885,7 +907,7 @@ function renderLineup(puzzle) {
             h("span", { class: "tile-value" }, fullAndShort(value, shortValue(clue.field, value))),
             also ? h("span", { class: "tile-also" },
               h("span", { class: "v-full" }, ` ${also}`),
-              h("span", { class: "v-short", "aria-hidden": "true" }, extra.map((x) => h("span", { class: "tile-also-one" }, `+ ${x}`)))) : "",
+              h("span", { class: "v-short", "aria-hidden": "true" }, extra.map((x) => h("span", { class: "tile-also-one" }, `+\u00a0${x}`)))) : "",
             h("span", { class: "sr-only" }, `, ${tileWord(clue.field, result, guess, answer)}`)));
       }));
   });
@@ -939,7 +961,8 @@ function guessArea(puzzle) {
       h("span", { class: "meter-pips", role: "img", "aria-label": `${used} of ${limit} guesses used` }, pips),
       progress.done ? "" : `${left} ${left === 1 ? "guess" : "guesses"} left`));
   } else if (progress.g.length) {
-    parts.push(h("div", { class: "meter" }, `${progress.g.length} ${progress.g.length === 1 ? "guess" : "guesses"} so far`));
+    parts.push(h("div", { class: "meter" }, h("span", {}, `${progress.g.length} ${progress.g.length === 1 ? "guess" : "guesses"} so far`),
+      colourOption("colour-blind-mode", "Colour-blind mode")));
   }
   if (mode === "lineup" && !progress.done) parts.push(revealControl(puzzle));
   return parts;
@@ -1078,10 +1101,8 @@ function renderReport(puzzle) {
       next,
       h("a", { class: "button", href: wiki, target: "_blank", rel: "noopener" }, "Look them up on the Worm Wiki"),
       toast),
-    puzzle.kind === "practice" ? null : h("label", { class: "share-option" },
-      h("input", { type: "checkbox", id: "share-blue-orange", checked: Boolean(store.data.blueOrange),
-        onchange: (e) => { store.data.blueOrange = e.target.checked; store.save(); } }),
-      "Share with blue and orange squares (easier to tell apart if you're colour-blind)"),
+    puzzle.kind === "practice" ? null
+      : colourOption("share-blue-orange", "Colour-blind mode: blue, white and orange, here and in your shared result"),
     agentsRecord(puzzle),
     puzzle.kind === "practice" ? null : h("p", { class: "next-file", id: "next-file" }, nextFileText()));
 }
@@ -1414,7 +1435,7 @@ const DETAIL_INTROS = {
 };
 
 const DETAIL_NOTES = {
-  power: "Green indicates matching main classes only, sub-ratings may differ. Yellow indicates all other matching conditions.",
+  power: () => `${colourWord("match")} indicates matching main classes only, sub-ratings may differ. ${colourWord("near")} indicates all other matching conditions.`,
 };
 
 // A short explanation of a Lineup detail and its possible values (How to play + column headings).
@@ -1437,7 +1458,7 @@ function detailText(field) {
       // "Other (Entity/AI)" already has brackets: the note takes their place
       text = values.map((v) => (note(v) ? `${v.replace(/\s*\(.*\)$/, "")} (${note(v)})` : v)).join(", ");
     }
-    const note = DETAIL_NOTES[clue.field] ? ` ${DETAIL_NOTES[clue.field]}` : "";
+    const note = DETAIL_NOTES[clue.field] ? ` ${DETAIL_NOTES[clue.field]()}` : "";
     return (intro ? `${intro[0].toUpperCase()}${intro.slice(1)}: ${text}.` : `${text}.`) + note;
   }
 }
@@ -1486,7 +1507,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest?.("#detail-pop
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetail(); });
 
 function fillHelp() {
-  fillValues();
+  applyColours();
   const ready = game.capes.filter((c) => c.complete).length;
   $("#beta-ready").textContent = `${ready}`;
   $("#beta-total").textContent = `${game.capes.length} capes`;
